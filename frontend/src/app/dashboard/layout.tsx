@@ -103,7 +103,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <Plus />
           {!small && "New case"}
         </Link>
-        <nav className="flex-1 space-y-1 overflow-y-auto" aria-label="Workspace">
+        <nav className="min-h-36 flex-1 space-y-1 overflow-y-auto" aria-label="Workspace">
           {!small && <p className="eyebrow px-3 pb-2 pt-4">Workspace</p>}
           {navigation.slice(0, 2).map(link)}
           {!small ? <p className="eyebrow px-3 pb-2 pt-7">Legal tools</p> : <hr className="my-3" />}
@@ -159,23 +159,26 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </a>
       <aside
         className={cn(
-          "sticky top-0 hidden h-dvh shrink-0 flex-col border-r bg-sidebar px-3 transition-[width] lg:flex",
+          "sticky top-0 hidden h-dvh shrink-0 flex-col border-r bg-sidebar px-3 transition-[width] xl:flex",
           collapsed ? "w-[68px]" : "w-60",
         )}
       >
         {sidebar(collapsed)}
       </aside>
       <Sheet open={drawer} onOpenChange={setDrawer}>
-        <SheetContent side="left" className="w-72 gap-0 bg-sidebar px-3">
+        <SheetContent side="left" className="w-72 gap-0 overflow-y-auto bg-sidebar px-3">
           <SheetTitle className="sr-only">Main navigation</SheetTitle>
           {sidebar(false)}
+          <div className="flex shrink-0 items-center justify-between border-t py-3 text-sm sm:hidden">
+            Appearance <ThemeControl />
+          </div>
         </SheetContent>
       </Sheet>
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-card px-3 sm:px-5">
+        <header className="workspace-header sticky top-0 z-30 flex items-center gap-2 border-b bg-card px-3 sm:px-5">
           <Button
             aria-label="Open navigation"
-            className="lg:hidden"
+            className="xl:hidden"
             size="icon"
             variant="ghost"
             onClick={() => setDrawer(true)}
@@ -186,7 +189,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             aria-label="Toggle sidebar"
             aria-expanded={!collapsed}
             title="Toggle sidebar"
-            className="hidden lg:flex"
+            className="hidden xl:flex"
             size="icon"
             variant="ghost"
             onClick={() => setCompact(!collapsed)}

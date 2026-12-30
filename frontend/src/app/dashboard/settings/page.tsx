@@ -24,6 +24,7 @@ import {
   libraryModes,
   useReadingSize,
 } from "@/components/reading-preference";
+const sections = ["profile", "appearance", "security", "ai", "billing"];
 const tabs = [
   ["Profile", UserRound],
   ["Appearance", Monitor],
@@ -133,13 +134,16 @@ export default function PremiumSettingsPage() {
   const [tab, setTab] = useState(0);
   const [sidebar, saveSidebar] = usePreference("sidebar", sidebarModes);
   const [panel, savePanel] = usePreference("source-panel", libraryModes);
-  const sections = ["profile", "appearance", "security", "ai", "billing"];
+  function changeTab(i: number) {
+    setTab(i);
+    history.replaceState(null, "", "#" + sections[i]);
+  }
   useEffect(() => {
     const navigate = () =>
       setTab(
         Math.max(
           0,
-          ["profile", "appearance", "security", "ai", "billing"].indexOf(location.hash.slice(1)),
+          sections.indexOf(location.hash.slice(1)),
         ),
       );
     navigate();
@@ -153,16 +157,23 @@ export default function PremiumSettingsPage() {
         <h1 className="page-title">Settings</h1>
         <p className="mt-2 text-sm text-muted-foreground">Your profile and workspace preferences</p>
       </div>
-      <div className="grid items-start gap-5 md:grid-cols-[205px_minmax(0,1fr)] lg:gap-8">
-        <nav aria-label="Settings sections" className="flex gap-1 overflow-x-auto p-1 md:flex-col">
+      <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-[205px_minmax(0,1fr)] lg:gap-8">
+        <select
+          aria-label="Settings section"
+          className="h-11 w-full rounded-lg border bg-card px-3 md:hidden"
+          value={tab}
+          onChange={(event) => changeTab(Number(event.target.value))}
+        >
+          {tabs.map(([name], i) => (
+            <option key={name} value={i}>{name}</option>
+          ))}
+        </select>
+        <nav aria-label="Settings sections" className="hidden flex-col gap-1 p-1 md:flex">
           {tabs.map(([name, Icon], i) => (
             <button
               key={name}
               aria-pressed={tab === i}
-              onClick={() => {
-                setTab(i);
-                history.replaceState(null, "", "#" + sections[i]);
-              }}
+              onClick={() => changeTab(i)}
               className="flex shrink-0 items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium whitespace-nowrap text-muted-foreground hover:bg-muted aria-pressed:bg-accent aria-pressed:text-accent-foreground"
             >
               <Icon size={17} />
@@ -170,7 +181,7 @@ export default function PremiumSettingsPage() {
             </button>
           ))}
         </nav>
-        <section className="panel space-y-6 p-5 text-sm leading-relaxed sm:p-8">
+        <section className="panel space-y-6 p-4 [overflow-wrap:anywhere] text-sm leading-relaxed sm:p-8">
           <h2 className="text-xl font-semibold">{tabs[tab][0]}</h2>
           <div hidden={tab !== 0} className="space-y-6">
             <Profile />

@@ -188,7 +188,7 @@ export function DraftEditor({ editor, feedback, focus, toggleFocus, save, canSav
   }
   return (
     <div
-      className="flex h-full min-w-0 flex-col"
+      className="draft-editor flex h-full min-w-0 flex-col"
       onKeyDown={(e) => {
         if (e.key === "Escape" && find) {
           closeFind();
@@ -218,7 +218,7 @@ export function DraftEditor({ editor, feedback, focus, toggleFocus, save, canSav
         }
       }}
     >
-      <div className="flex flex-wrap items-center gap-1.5 border-b bg-card p-2">
+      <div className="draft-toolbar flex flex-wrap items-center gap-1.5 border-b bg-card p-2">
         <Input
           className="h-8 min-w-[115px] flex-1 border-transparent bg-transparent text-sm font-medium hover:border-border"
           aria-label="Draft title"
@@ -258,7 +258,7 @@ export function DraftEditor({ editor, feedback, focus, toggleFocus, save, canSav
             <Search />
           </Button>
           <Button
-            className="studio-desktop"
+            className="draft-focus"
             size="sm"
             variant={focus ? "secondary" : "ghost"}
             aria-pressed={focus}
@@ -268,12 +268,12 @@ export function DraftEditor({ editor, feedback, focus, toggleFocus, save, canSav
             {focus ? (
               <>
                 <Minimize2 />
-                Exit focus
+                <span className="max-sm:sr-only">Exit focus</span>
               </>
             ) : (
               <>
                 <Maximize2 />
-                Focus
+                <span className="max-sm:sr-only">Focus</span>
               </>
             )}
           </Button>

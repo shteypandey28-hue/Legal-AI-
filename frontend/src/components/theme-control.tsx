@@ -33,7 +33,7 @@ export function ThemeControl({
         expanded
           ? "grid grid-cols-3 gap-2"
           : "inline-flex items-center rounded-lg border bg-card p-0.5 " +
-            (publicOnly ? "fixed right-4 bottom-4 z-40 shadow-sm" : "")
+            (publicOnly ? "fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 shadow-sm" : "")
       }
     >
       {choices.map(([id, Icon]) => (

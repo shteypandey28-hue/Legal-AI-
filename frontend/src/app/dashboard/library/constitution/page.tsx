@@ -33,6 +33,7 @@ export default function Constitution() {
   const [saved, setSaved] = useState<number[]>([]);
   const [query, setQuery] = useState(""),
     [article, setArticle] = useState("");
+  const [tools, setTools] = useState(false);
   const [showPdf, setShowPdf] = useState(false);
   const area = useRef<HTMLDivElement>(null);
   const { size, setSize } = useReadingSize();
@@ -70,6 +71,7 @@ export default function Constitution() {
   function go(n: number, id = "") {
     if (n < 1 || n > 402) return;
     setPage(n);
+    setTools(false);
     setArticle(id);
     area.current?.scrollTo({ top: 0 });
   }
@@ -105,8 +107,8 @@ export default function Constitution() {
     area.current?.querySelector("mark")?.scrollIntoView({ block: "center" });
   }, [page, article, showPdf]);
   return (
-    <div className="mx-auto flex h-[calc(100dvh-4rem)] max-w-[1440px] flex-col overflow-y-auto">
-      <div className="flex flex-wrap items-center gap-3 border-b bg-card p-4">
+    <div className="mx-auto flex workspace-height max-w-[1440px] flex-col overflow-y-auto">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b bg-card p-2 md:p-4">
         <Link
           className={buttonVariants({ variant: "outline", size: "sm" })}
           href="/dashboard/library/books"
@@ -114,8 +116,8 @@ export default function Constitution() {
           <ArrowLeft />
           Books
         </Link>
-        <div className="min-w-0 flex-1 basis-48">
-          <h1 className="font-legal text-2xl">The Constitution of India</h1>
+        <div className="min-w-0 flex-1 basis-40">
+          <h1 className="font-legal text-lg md:text-2xl">The Constitution of India</h1>
           <a
             href={constitutionUrl}
             target="_blank"
@@ -125,7 +127,11 @@ export default function Constitution() {
             Legislative Department · 1 May 2026 <ArrowUpRight size={13} />
           </a>
         </div>
-        <Button size="sm" variant="outline" aria-pressed={showPdf} onClick={() => setShowPdf(!showPdf)}>
+        <Button size="sm" variant={tools ? "secondary" : "outline"} className="md:hidden"
+          aria-expanded={tools} aria-controls="reader-search" onClick={() => setTools(!tools)}>
+          <Search /> Search & index
+        </Button>
+        <Button size="sm" variant="outline" aria-pressed={showPdf} onClick={() => { setTools(false); setShowPdf(!showPdf); }}>
           <FileText />
           {showPdf ? "Read text" : "View PDF"}
         </Button>
@@ -139,7 +145,7 @@ export default function Constitution() {
         </a>
       </div>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <aside className="shrink-0 space-y-4 border-b bg-card p-4 md:w-64 md:overflow-auto md:border-r xl:w-72">
+        <aside id="reader-search" className={`shrink-0 space-y-3 overflow-auto border-b bg-card p-3 max-md:max-h-[42dvh] md:w-64 md:border-r md:p-4 xl:w-72 ${tools ? "" : "max-md:hidden"}`}>
           <div className="flex gap-1">
             <Input
               aria-label="Search Constitution"
@@ -240,7 +246,7 @@ export default function Constitution() {
           )}
         </aside>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div className="flex flex-wrap items-center justify-center gap-1 border-b bg-card p-2 text-sm">
+          <div className="flex shrink-0 flex-wrap items-center justify-center gap-1 border-b bg-card p-1 text-sm">
             <Button
               variant="ghost"
               size="icon-sm"
@@ -306,13 +312,13 @@ export default function Constitution() {
           </div>
           {showPdf ? (
             <iframe
-              className="min-h-0 w-full flex-1"
+              className="min-h-36 w-full flex-1"
               title="Constitution PDF"
               key={page}
               src={pdf + "#page=" + page}
             />
           ) : (
-            <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5" ref={area}>
+            <div className="min-h-36 flex-1 overflow-y-auto p-2 sm:p-5" ref={area}>
               <article className="panel mx-auto max-w-[800px] bg-paper p-5 sm:p-10">
                 <p className="eyebrow mb-5" role="status">
                   PDF page {page} · Extracted text

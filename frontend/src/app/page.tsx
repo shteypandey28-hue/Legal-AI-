@@ -120,15 +120,15 @@ export default function LandingPage() {
   return (
     <>
       <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur-lg">
-        <div className="mx-auto flex min-h-18 max-w-7xl flex-wrap items-center justify-between gap-2 px-4 sm:px-8">
+        <div className="mx-auto flex min-h-16 sm:min-h-18 max-w-7xl flex-wrap items-center justify-between gap-2 px-4 sm:px-8">
           <Brand />
           <nav
             id="site-nav"
-            onClick={() => setOpen(false)}
+            onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}
             className={
-              "items-center gap-8 text-sm text-muted-foreground lg:flex " +
+              "items-center gap-5 xl:gap-8 text-sm text-muted-foreground lg:flex " +
               (open
-                ? "max-lg:absolute max-lg:inset-x-0 max-lg:top-full max-lg:grid max-lg:gap-5 max-lg:border-b max-lg:bg-card max-lg:p-5"
+                ? "max-lg:max-h-[calc(100dvh-4rem)] max-lg:overflow-auto max-lg:absolute max-lg:inset-x-0 max-lg:top-full max-lg:grid max-lg:gap-5 max-lg:border-b max-lg:bg-card max-lg:p-5"
                 : "hidden")
             }
           >
@@ -138,10 +138,14 @@ export default function LandingPage() {
               ["Districts", "map"],
               ["Service matters", "metrics"],
             ].map(([label, id]) => (
-              <a key={id} className="hover:text-primary" href={"#" + id}>
+              <a key={id} onClick={() => setOpen(false)} className="hover:text-primary" href={"#" + id}>
                 {label}
               </a>
             ))}
+            <div className="flex items-center justify-between border-t pt-4 md:hidden">
+              Appearance
+              <ThemeControl />
+            </div>
           </nav>
           <div className="flex items-center gap-2">
             <div className="hidden md:block">
@@ -171,22 +175,22 @@ export default function LandingPage() {
         </div>
       </header>
       <main>
-        <section className="mx-auto grid max-w-7xl items-center gap-8 px-5 pt-14 pb-10 sm:px-8 lg:min-h-[min(740px,79dvh)] lg:grid-cols-[1fr_1.06fr] lg:py-20">
+        <section className="mx-auto grid max-w-7xl items-center gap-7 px-5 pt-9 pb-9 sm:px-8 sm:pt-14 lg:min-h-[min(740px,79dvh)] md:grid-cols-[1fr_1.06fr] lg:py-20">
           <div>
             <p className="eyebrow mb-6 flex items-center gap-3 text-brand">
               <span className="h-px w-8 bg-brand" />
               Uttar Pradesh · Service matters
             </p>
-            <h1 className="font-legal text-[clamp(2.8rem,5.5vw,5rem)] leading-[1.04] tracking-[-.045em]">
+            <h1 className="font-legal text-[clamp(2.4rem,11.5vw,3.6rem)] lg:text-[clamp(2.8rem,5.5vw,5rem)] leading-[1.04] tracking-[-.045em]">
               From case file
               <br />
               to <em className="text-primary">first draft.</em>
             </h1>
-            <p className="mt-6 max-w-md text-lg leading-relaxed text-muted-foreground">
+            <p className="mt-5 max-w-md text-base sm:text-lg leading-relaxed text-muted-foreground">
               Organise documents, research legal provisions and draft writ petitions with AI assistance
               built for advocates in Uttar Pradesh.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-7 flex flex-wrap gap-3 max-[390px]:flex-col">
               <Link href="/register" className={buttonVariants({ size: "lg" })}>
                 Get started <ArrowRight />
               </Link>

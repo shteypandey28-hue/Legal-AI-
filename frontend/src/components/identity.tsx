@@ -109,7 +109,7 @@ export function Courthouse({ populated = false }: { populated?: boolean }) {
 }
 export function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <main className="mx-auto grid min-h-dvh max-w-[1400px] items-center gap-7 px-4 pt-7 pb-20 lg:grid-cols-2 lg:gap-16 lg:px-16 lg:py-14">
+    <main className="mx-auto grid min-h-dvh max-w-[1400px] max-lg:content-center items-center gap-7 px-4 pt-7 pb-20 lg:grid-cols-2 lg:gap-16 lg:px-16 lg:py-14">
       <div className="mx-auto w-full max-w-lg max-lg:text-center">
         <Brand />
         <div className="hidden lg:block">

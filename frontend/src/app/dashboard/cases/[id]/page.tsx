@@ -388,8 +388,8 @@ export default function CaseWorkspacePage() {
       </div>
     );
   return (
-    <div className="studio flex h-[calc(100dvh-4rem)] flex-col">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b bg-card p-3">
+    <div className="studio flex workspace-height flex-col" data-focus={focus && mobile === "draft" && !file && !generating && aiTab !== "rejoinder"}>
+      <div className="case-bar flex shrink-0 flex-wrap items-center justify-between gap-2 border-b bg-card p-2 sm:p-3">
         <div className="flex min-w-0 flex-1 items-center gap-2 max-sm:basis-full">
           <Button
             className="studio-desktop"
@@ -414,7 +414,7 @@ export default function CaseWorkspacePage() {
         </div>
         <div className="flex flex-wrap items-center gap-1">
           <Button variant="ghost" size="sm" disabled={generating} onClick={() => setHistory(true)}>
-            <History />
+            <History className="max-[380px]:hidden" />
             History
           </Button>
           {(["docx", "pdf"] as const).map((f) => (
@@ -434,7 +434,7 @@ export default function CaseWorkspacePage() {
             onClick={handleSaveDraft}
             disabled={!editorContent.trim() || !editorTitle.trim() || saving || generating}
           >
-            <Save />
+            <Save className="max-[380px]:hidden" />
             {saving ? "Saving…" : "Save"}
           </Button>
           <Button
@@ -519,7 +519,7 @@ export default function CaseWorkspacePage() {
           ))}
         </DialogContent>
       </Dialog>
-      <div className="studio-mobile flex gap-1 border-b bg-card p-2">
+      <div className="studio-mobile flex shrink-0 gap-1 border-b bg-card p-1">
         {[
           ["case", "Case files"],
           ["draft", file ? "Reader" : aiTab === "rejoinder" ? "Replies" : "Draft"],
@@ -845,7 +845,7 @@ export default function CaseWorkspacePage() {
               save={handleSaveDraft}
               canSave={!!editorContent.trim() && !!editorTitle.trim() && !saving && !generating}
               focus={focus}
-              toggleFocus={() => setFocus(!focus)}
+              toggleFocus={() => { setMobile("draft"); setFocus(!focus); }}
               feedback={
                 saving
                   ? "Saving…"

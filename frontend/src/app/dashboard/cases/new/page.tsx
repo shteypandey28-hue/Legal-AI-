@@ -459,7 +459,7 @@ export default function NewCasePage() {
         </Card>
 
         {/* Submit */}
-        <div className="flex justify-end gap-3">
+        <div className="flex flex-wrap justify-end gap-3 max-sm:flex-col-reverse">
           <Button type="button" variant="outline" onClick={() => router.back()}>
             Cancel
           </Button>

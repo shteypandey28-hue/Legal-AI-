@@ -336,3 +336,124 @@
 .auth-card [data-slot="input"]:focus-visible {
   border-color: var(--ring);
 }
+
+/* Share the available viewport between the workspace bar and full-height tools. */
+:root {
+  --workspace-bar: 4rem;
+}
+.workspace-header {
+  height: var(--workspace-bar);
+}
+.workspace-height {
+  height: calc(100dvh - var(--workspace-bar));
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@media (max-width: 767px), (max-height: 500px) {
+  :root {
+    --workspace-bar: 3.25rem;
+  }
+  .page {
+    overflow-wrap: anywhere;
+  }
+  .page :is(form, [data-slot="card"], [data-slot="card-content"]) {
+    min-width: 0;
+  }
+  .source-actions {
+    padding-inline: 0.375rem;
+  }
+  .source-actions button {
+    padding-inline: 0.45rem;
+  }
+}
+@media (pointer: coarse), (max-width: 767px) {
+  /* Keep the browser's normal zoom controls and avoid focus zoom on small fields. */
+  :is(input, textarea, select):not([type="checkbox"], [type="radio"], [type="file"]) {
+    font-size: 1rem;
+  }
+  :is([data-slot="button"], [data-slot="select-trigger"], [aria-label="Appearance"] button) {
+    min-height: 2.5rem;
+    min-width: 2.5rem;
+  }
+  [data-slot="dialog-content"] {
+    max-height: 92dvh;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+  }
+  .studio-panel [data-slot="tabs-list"] {
+    min-height: 2.75rem;
+    overflow-x: auto;
+    padding-inline: 0.25rem;
+  }
+  .studio-panel [data-slot="tabs-trigger"] {
+    min-height: 2.375rem;
+    padding-inline: 0.3rem;
+  }
+}
+@container (width < 1080px) {
+  .studio-body {
+    min-height: 15rem;
+  }
+  .draft-editor {
+    min-height: 22rem;
+  }
+  .draft-editor:has([aria-label="Find words"]) {
+    min-height: 30rem;
+  }
+  .studio[data-focus="true"] :is(.studio-mobile, .case-bar > div:first-child) {
+    display: none;
+  }
+  .studio[data-focus="true"] .case-bar {
+    justify-content: flex-end;
+  }
+  .draft-toolbar {
+    gap: 0.25rem;
+  }
+  .draft-paper {
+    padding: clamp(1rem, 5cqw, 2rem);
+  }
+}
+@container (width < 480px) {
+  .case-bar > div:last-child {
+    width: 100%;
+  }
+  .case-bar button:not(.studio-desktop) {
+    flex: 1;
+    padding-inline: 0.25rem;
+  }
+  .draft-toolbar input {
+    flex-basis: 100%;
+    height: 2rem;
+  }
+  .draft-toolbar > button:last-child {
+    margin-left: auto;
+  }
+  .draft-editor > :last-child {
+    padding-inline: 0.35rem;
+  }
+  .draft-editor > :last-child [role="status"] {
+    font-size: 0.6875rem;
+  }
+}
+@media (max-height: 540px) {
+  .workspace-header {
+    position: static;
+  }
+  .workspace-height {
+    overflow-y: auto;
+  }
+  .library-nav {
+    overflow-y: auto;
+  }
+  .library-nav > div:last-child {
+    min-height: 10rem;
+  }
+  .case-bar {
+    padding-block: 0.25rem;
+  }
+  .studio-body {
+    min-height: 21rem;
+  }
+  .draft-editor {
+    min-height: 27rem;
+  }
+}

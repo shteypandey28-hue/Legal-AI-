@@ -31,7 +31,7 @@ function PublisherReader({ book, back }: { book: (typeof books)[number]; back: (
     };
   }, [book.id, attempt]);
   return (
-    <div className="flex h-[calc(100dvh-4rem)] flex-col">
+    <div className="flex workspace-height flex-col">
       <header className="flex flex-wrap items-center gap-3 border-b bg-card p-4">
         <Button variant="outline" onClick={back}>
           <ArrowLeft />

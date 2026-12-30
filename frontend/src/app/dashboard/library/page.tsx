@@ -195,9 +195,9 @@ function Reader({
   }
   return (
     <section className="min-w-0 flex-1 overflow-y-auto bg-background">
-      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-1 border-b bg-card px-3 py-2">
+      <div className="source-actions sticky top-0 z-10 flex flex-wrap items-center gap-1 border-b bg-card px-3 py-2">
         <Button variant="ghost" size="sm" onClick={back} className="md:hidden">
-          <ArrowLeft />
+          <ArrowLeft className="max-md:hidden" />
           Browse
         </Button>
         <Button
@@ -205,6 +205,7 @@ function Reader({
           variant={saved ? "secondary" : "ghost"}
           disabled={busy}
           aria-pressed={saved}
+          aria-label={saved ? "Remove bookmark" : "Bookmark source"}
           title={saved ? "Remove bookmark" : "Bookmark source"}
           onClick={toggle}
         >
@@ -236,7 +237,7 @@ function Reader({
           aria-pressed={view === "notes"}
           onClick={() => show("notes")}
         >
-          <NotebookPen />
+          <NotebookPen className="max-md:hidden" />
           Notes
         </Button>
         <Button
@@ -245,7 +246,7 @@ function Reader({
           aria-pressed={view === "research"}
           onClick={() => show("research")}
         >
-          <Sparkles />
+          <Sparkles className="max-md:hidden" />
           Ask AI
         </Button>
       </div>
@@ -368,10 +369,10 @@ function LibraryWorkspace({ id }: { id: number }) {
             (i.title + " " + i.authoritative_text).toLowerCase().includes(query.trim().toLowerCase()),
         );
   return (
-    <div className="flex h-[calc(100dvh-4rem)] overflow-hidden">
+    <div className="flex workspace-height overflow-hidden">
       <aside
         className={
-          "w-full shrink-0 flex-col border-r bg-card md:flex md:w-72 xl:w-80 " +
+          "library-nav w-full shrink-0 flex-col border-r bg-card md:flex md:w-72 xl:w-80 " +
           (active ? "hidden" : "flex")
         }
       >
