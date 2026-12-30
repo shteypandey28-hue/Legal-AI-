@@ -196,7 +196,7 @@ export default function LandingPage() {
             </div>
           </div>
           <div className="mx-auto w-full max-w-xl">
-            <Courthouse />
+            <Courthouse populated />
           </div>
         </section>
         <section id="features" className="scroll-mt-20 border-y bg-card">

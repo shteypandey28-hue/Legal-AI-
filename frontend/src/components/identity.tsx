@@ -18,7 +18,7 @@ export function Brand() {
   );
 }
 // Original line drawing used on the public pages.
-export function Courthouse() {
+export function Courthouse({ populated = false }: { populated?: boolean }) {
   return (
     <svg
       aria-hidden="true"
@@ -103,6 +103,7 @@ export function Courthouse() {
       </g>
       <path d="M0 383H640M42 388H598M147 395H493M200 402H440" />
       <path d="M275 415H365" stroke="var(--brand)" strokeWidth="2" />
+      {populated && <Advocates />}
     </svg>
   );
 }
@@ -127,5 +128,82 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
       </div>
       <div className="mx-auto w-full min-w-0 max-w-[470px]">{children}</div>
     </main>
+  );
+}
+
+// Foreground figures use the same ink, paper and engraving as the courthouse.
+function Advocates() {
+  return (
+    <g fill="var(--background)" strokeLinecap="round" strokeWidth="1.35">
+      <path d="M67 411h61m9 0h54m276-4h96m-477 8h24m44 0h19m328-4h38" opacity=".55" />
+      <path
+        d="M74 411l17-6h37l-5 6zm64 0 12-6h30l7 6zm336-4 23-7h42l12 7z"
+        fill="url(#hatch)"
+        stroke="none"
+      />
+      {/* Two advocates consulting an open volume. */}
+      <g transform="translate(99 305)">
+        <path d="M-9 95v10H4q2-2-6-5v-6m6 0 1 11h13q1-2-7-5l-1-8" />
+        <path d="M-10 48q-5 19-5 50l15 1 2-22 1 22 12-1-6-49z" />
+        <path d="M-10 53-13 96h6l5-32 4 13 4 19h4L7 55z" fill="url(#hatch)" />
+        <path d="M-4 11v9l10 6-1-11" />
+        <circle cx="-10" cy="9" r="5" fill="currentColor" />
+        <path d="M-6 11Q-8 1 1 1q7 0 7 7l2 4-2 .5q0 6-5 5l-5-3" />
+        <path d="M-5 15Q-12 10-7 3q7-7 15 2L1 6l-3 5-2-1z" fill="currentColor" />
+        <path d="M-6 6q3-4 8-3" stroke="var(--background)" strokeWidth=".7" fill="none" />
+        <path d="M5 9h1m-8 2q-3-3-2 1l2 2" />
+        <path d="M-4 17-13 22q-5 2-4 12l3 10-6 25 14 2 9-19 1 12 9-2-4-20 2-10-5-10z" />
+        <path d="M-12 25q-6 1-3 15l3 5-6 22 10 1 7-24z" fill="url(#hatch)" />
+        <path d="M-5 18l-2 7 5 1-3 3 10 14-4-20m3-3 4 6-2 9" />
+        <path d="M-10 29-7 41l17 6-1 6q-23-2-24-7l-1-12" />
+        <path d="M-12 43q8 4 18 6l-1 3-17-4z" fill="url(#hatch)" />
+        <path d="M10 47l5 1 5-3 2 3-4 4-9 1z" />
+        <g stroke="var(--brand)">
+          <path d="M6 34q8 0 15 6 5-6 15-7l-4 12-11 5-11-5z" />
+          <path d="M4 36l6 10 11 5 12-6 5-10-15 6-2 2-3-2z" />
+          <path d="M21 43v7M8 39l4 6 7 3m5 0 7-4" fill="none" strokeWidth=".8" />
+        </g>
+      </g>
+      <g transform="translate(155 298)">
+        <path d="M-10 102l-2 5q-8 2-7 5H-5l2-9m11 0v9h14q0-2-7-5l-1-5" />
+        <path d="M-11 55l-2 50 10 1L2 72l5 34 10-1-4-51z" />
+        <path d="M-11 64l1 38h5l6-32 7 34h5L8 61z" fill="url(#hatch)" />
+        <path d="M-5 87l-1 12m15-4 1 6M-4 16l-1 6 10 6 1-14" />
+        <path d="M-8 6l-1 5-2 3 2 1q1 6 5 5l6-3 4-6 1-8z" />
+        <path d="M-8 7q-5-4 2-6 11-3 14 4 2 5-3 12l-3-5-2-2-1-4z" fill="currentColor" />
+        <path d="M-6 3q8-2 11 2" stroke="var(--background)" strokeWidth=".75" />
+        <path d="M-9 10h6l-1 3h-4zm6 0 5 1q3-3 2 1l-2 2" />
+        <path d="M-5 21-13 25l-4 13-8 1-1 7 10 1 5-3-4 24 13-1 3-8 3 10 15-2-5-28 1-9q-1-5-10-10z" />
+        <path d="M-24 39l-5-2-9 4 1 2 7-1 1 3 5 1z" />
+        <path d="M-6 21l3 21 8-23 3 6-5 3 2 3-8 11-6-12 2-4-2-1z" />
+        <path d="M-11 44-13 65h6l4-20m9-5L3 57l3 10 11-2-4-19" fill="url(#hatch)" />
+        <path d="M13 28q4 4 4 14l1 16-7 1-4-19 1-7M11 59l1 7q3 3 5-2v-6z" />
+        <path d="M10 41l3 15h4l-2-12M-15 39l-1 5-6 1" fill="url(#hatch)" />
+      </g>
+      {/* A third advocate walking towards the entrance, carrying bound volumes. */}
+      <g transform="translate(514 301)">
+        <path d="M-16 95l-2 6q-9 1-8 4h15l2-8m27-6 4 5-4 7q2 3 11-7l-6-7" />
+        <path d="M-9 54l-9 44 10 2L2 69l3 12 14 16 7-7-13-15-2-23z" />
+        <path d="M-8 57l-7 40 5 1L2 68l5 12 13 14 3-3-13-15-3-18z" fill="url(#hatch)" />
+        <path d="M-6 12v9l9 4 2-12" />
+        <path d="M-9 6v4l-2 4 2 1q0 6 6 4l7-5V4z" />
+        <path d="M-9 6q1-8 11-5 8 2 6 11l-4 6-4-6-3-6z" fill="currentColor" />
+        <path d="M-6 4q7-3 11 2" stroke="var(--background)" strokeWidth=".8" />
+        <path d="M-8 10h1m6 1q3-4 3 1l-2 2" />
+        <path d="M-6 20l-8 7-2 14 3 7-4 14 13-1 3-6 3 8 19-4-6-18-1-12q0-5-10-10z" />
+        <path d="M-5 21l-2 17 11-19 2 6-5 2 1 3-9 8-3-10z" />
+        <path d="M-12 49l-3 11 9-1 4-10m5-1 1 13 14-3-5-16" fill="url(#hatch)" />
+        <g transform="rotate(-9 -12 41)" stroke="var(--brand)">
+          {[-1, 0, 1].map((i) => (
+            <g key={i} transform={`translate(${i === 0 ? -3 : 0} ${39 + i * 6})`}>
+              <rect x="-27" width="27" height="6" rx="1.5" />
+              <path d="M-24 1v4m17-4v4m-14-2h10" strokeWidth=".9" />
+            </g>
+          ))}
+        </g>
+        <path d="M5 30 3 42l-16 5 1 7 21-4q5-2 4-19M-13 48l-5 1-4-1q0 5 10 6z" />
+        <path d="M10 38 8 47l-17 4v2l19-4z" fill="url(#hatch)" />
+      </g>
+    </g>
   );
 }
