@@ -1,23 +1,29 @@
 # LexDraft AI
 
-**A legal research and drafting workspace for Uttar Pradesh service matters.**
+**From case file to first draft.** LexDraft helps advocates, chambers and legal researchers prepare service matters in Uttar Pradesh. Organise the record, check a provision against the Constitution of India and export an editable draft for counsel’s review.
 
-Organise a case file, review source documents, consult the Constitution of India and prepare an editable draft for counsel’s review. The workspace is designed for advocates, chambers, clerks and legal researchers handling public employment disputes.
+[Quick start](#local-setup) · [First draft](#try-a-first-draft) · [Phones and tablets](#phones-and-tablets) · [Legal sources](#legal-sources) · [Configuration](#configuration) · [Architecture](#architecture)
 
-[Workspace](#workspace) · [Local setup](#local-setup) · [Configuration](#configuration) · [Verification](#verification) · [Troubleshooting](#troubleshooting) · [Release checklist](#release-checklist)
+<p align="center">
+  <a href="docs/images/lexdraft-landing.png">
+    <img src="docs/images/lexdraft-landing.png" width="680" alt="LexDraft AI landing page in light mode, with advocates carrying law books outside the courthouse and links to get started or explore the workflow">
+  </a>
+</p>
 
 > [!IMPORTANT]
 > **Development preview.** Use fictional case data on a trusted local machine. Authentication and document access still need work before use with confidential matters. Razorpay runs in test mode only. Review the [release checklist](#release-checklist) before hosting the application.
 
 ## Workspace
 
+You can draft manually with a local account. Add a Gemini key only if you want AI assistance. The dashboard assistant helps you find your way around, the case assistant works with the open matter, and the Legal Library keeps research separate.
+
 | Area | What you can do |
 | --- | --- |
-| Dashboard | Open recent matters, create a case and search the workspace with **⌘ K** or **Ctrl K**. The dashboard assistant helps with navigation. |
+| Dashboard | Open recent matters, create a case and search the workspace with **⌘ K** or **Ctrl K**. |
 | Case file | Record parties, advocates, court details and notes. Review the timeline and inspect uploaded documents alongside the draft. |
 | Drafting studio | Write manually or give Gemini instructions. Compare a proposed alternative with the current draft, edit Markdown, preview, undo, redo and export DOCX or PDF. |
 | Case assistant | Ask questions about case material, review proposed rejoinder paragraphs and work through court objections. |
-| Legal Library | Search library entries, keep notes and bookmarks, open reference books and use the Constitution reader. Research assistance is separate from dashboard navigation. |
+| Legal Library | Search library entries, keep notes and bookmarks, open reference books and use the Constitution reader. |
 | Court templates | Browse available court formats and review their details before drafting. |
 | Settings and billing | Manage profile and reading preferences, switch between light, dark and system themes, and compare monthly and annual prices. |
 
@@ -33,6 +39,18 @@ Organise a case file, review source documents, consult the Constitution of India
 **Draft formats** include writ petitions, counter-affidavits, rejoinders, representations, legal notices, affidavits, synopses and lists of dates, grounds and prayers.
 
 **Matter categories** include suspension, dismissal, promotion, seniority, salary, pension, transfer, departmental enquiry, show cause notices, charge sheets, reinstatement, selection and compassionate appointment.
+
+### Phones and tablets
+
+On a narrow screen, open the navigation drawer to move between cases, the Legal Library and Settings. In a case, the tabs above the document let you work with one panel at a time.
+
+| When you want to… | What to open |
+| --- | --- |
+| Check an order while drafting | Open **Case files → Documents**, select the file and use **Back to draft** to resume writing. |
+| Make room for a long paragraph | In **Draft**, tap the expand icon for **Focus**. Tap it again to bring back the case title and tabs. |
+| Review an AI suggestion | Open **AI tools** for generation, rejoinders, objections or chat. The centre tab changes to **Replies** during rejoinder review. |
+| Look up a provision | In the Constitution reader, open **Search & index**. Select an article to return to the text. Use **View PDF** to check the original page. |
+| Adjust the display | Choose **Appearance** in the Settings section picker. Select a theme and a reading size from 16 to 22 px. |
 
 ### Legal sources
 
@@ -154,6 +172,10 @@ The browser calls FastAPI under `/api` for casework. Next.js handles [publisher 
 
 ## Verification
 
+[Frontend checks](#frontend-checks) · [Layout checks](#layout-checks) · [Troubleshooting](#troubleshooting) · [Release checklist](#release-checklist)
+
+### Frontend checks
+
 From the repository root, run the frontend checks after installing dependencies.
 
 ```bash
@@ -164,6 +186,15 @@ npm run build -- --webpack
 ```
 
 For a manual smoke test, check the API health endpoint, register a test user, open a sample case, save and export a draft, search the Constitution and switch themes. Check the exported PDF and DOCX separately. Test provider-backed features only with approved sample data and test credentials.
+
+### Layout checks
+
+The latest Chrome width check covered 16 screen snapshots at 13 viewport sizes from 320 to 1366 CSS pixels. None of the 208 combinations showed page-level horizontal overflow. Physical device testing is still pending.
+
+- **iPhone and Android phones** — Open the navigation drawer, change the theme, then edit a sample draft with the keyboard open. Check that you can reach **Save** and exit **Focus** in portrait and landscape.
+- **iPad and Android tablets** — Rotate while reading an article, then switch between a case document and the draft. Try a narrow split-screen window and check that the editor controls remain reachable.
+
+The setup above binds both servers to the development computer. Use browser device emulation there for layout checks. On a phone, `localhost` points to the phone itself.
 
 ## Troubleshooting
 
