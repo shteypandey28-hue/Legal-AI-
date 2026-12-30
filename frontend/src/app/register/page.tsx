@@ -1,14 +1,16 @@
 "use client";
 
+import { AuthLayout } from "@/components/identity";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { PasswordInput } from "@/components/password-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Scale, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useAuthStore } from "@/lib/auth-store";
 import { USER_ROLES } from "@/lib/constants";
 import { toast } from "sonner";
@@ -50,32 +52,27 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4 py-8">
-      {/* Background gradient */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -right-40 w-96 h-96 bg-amber-500/5 rounded-full blur-3xl" />
-        <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-orange-500/5 rounded-full blur-3xl" />
-      </div>
-
-      <Card className="w-full max-w-md relative border-border/50 bg-card/80 backdrop-blur-sm">
-        <CardHeader className="text-center pb-2">
-          <div className="flex justify-center mb-4">
-            <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center">
-              <Scale className="h-6 w-6 text-white" />
-            </div>
-          </div>
-          <CardTitle className="text-2xl font-bold">Create Account</CardTitle>
-          <CardDescription>
-            Join LexDraft AI — AI-powered legal drafting
-          </CardDescription>
+    <AuthLayout>
+      <Card className="auth-card">
+        <CardHeader className="gap-2">
+          <p className="eyebrow mb-1 flex items-center gap-2 text-brand">
+            <span className="h-px w-6 bg-brand" />
+            New workspace
+          </p>
+          <h2 className="text-[1.85rem] font-semibold leading-tight tracking-tight">
+            Create your account
+          </h2>
+          <CardDescription>Set up your profile for research and drafting.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="full_name">Full Name</Label>
+              <Label htmlFor="full_name">Full name</Label>
               <Input
                 id="full_name"
-                placeholder="Advocate Name"
+                placeholder="Your full name"
+                autoComplete="name"
+                minLength={2}
                 value={form.full_name}
                 onChange={(e) => updateForm("full_name", e.target.value)}
                 required
@@ -83,11 +80,12 @@ export default function RegisterPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">Email address</Label>
               <Input
                 id="email"
+                autoComplete="email"
                 type="email"
-                placeholder="advocate@example.com"
+                placeholder="you@example.com"
                 value={form.email}
                 onChange={(e) => updateForm("email", e.target.value)}
                 required
@@ -96,9 +94,10 @@ export default function RegisterPage() {
 
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
-              <Input
+              <PasswordInput
                 id="password"
-                type="password"
+                autoComplete="new-password"
+                maxLength={128}
                 placeholder="Minimum 8 characters"
                 value={form.password}
                 onChange={(e) => updateForm("password", e.target.value)}
@@ -110,8 +109,10 @@ export default function RegisterPage() {
             <div className="space-y-2">
               <Label htmlFor="role">Role</Label>
               <Select value={form.role} onValueChange={(v) => updateForm("role", v || "")}>
-                <SelectTrigger id="role">
-                  <SelectValue placeholder="Select role" />
+                <SelectTrigger className="w-full" id="role">
+                  <SelectValue>
+                    {USER_ROLES.find((r) => r.value === form.role)?.label ?? "Select role"}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {USER_ROLES.map((role) => (
@@ -123,61 +124,63 @@ export default function RegisterPage() {
               </Select>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <details className="rounded-lg border bg-muted/30 p-3">
+              <summary className="cursor-pointer text-sm font-medium">
+                Practice details <span className="font-normal text-muted-foreground">(optional)</span>
+              </summary>
+              <div className="my-4 grid sm:grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label htmlFor="bar_council_id">Bar Council ID</Label>
+                  <Input
+                    id="bar_council_id"
+                    placeholder="Optional"
+                    value={form.bar_council_id}
+                    onChange={(e) => updateForm("bar_council_id", e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="phone">Phone</Label>
+                  <Input
+                    id="phone"
+                    type="tel"
+                    autoComplete="tel"
+                    placeholder="Optional"
+                    value={form.phone}
+                    onChange={(e) => updateForm("phone", e.target.value)}
+                  />
+                </div>
+              </div>
+
               <div className="space-y-2">
-                <Label htmlFor="bar_council_id">Bar Council ID</Label>
+                <Label htmlFor="firm_name">Firm or chambers</Label>
                 <Input
-                  id="bar_council_id"
+                  id="firm_name"
+                  autoComplete="organization"
                   placeholder="Optional"
-                  value={form.bar_council_id}
-                  onChange={(e) => updateForm("bar_council_id", e.target.value)}
+                  value={form.firm_name}
+                  onChange={(e) => updateForm("firm_name", e.target.value)}
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="phone">Phone</Label>
-                <Input
-                  id="phone"
-                  placeholder="Optional"
-                  value={form.phone}
-                  onChange={(e) => updateForm("phone", e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="firm_name">Firm Name</Label>
-              <Input
-                id="firm_name"
-                placeholder="Optional"
-                value={form.firm_name}
-                onChange={(e) => updateForm("firm_name", e.target.value)}
-              />
-            </div>
-
-            <Button
-              type="submit"
-              className="w-full bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white border-0"
-              disabled={loading}
-            >
+            </details>
+            <Button type="submit" className="w-full h-11" disabled={loading}>
               {loading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   Creating Account...
                 </>
               ) : (
-                "Create Account"
+                "Create account"
               )}
             </Button>
           </form>
-
-          <p className="mt-6 text-center text-sm text-muted-foreground">
-            Already have an account?{" "}
-            <Link href="/login" className="text-amber-500 hover:text-amber-400 font-medium">
-              Sign In
-            </Link>
-          </p>
         </CardContent>
+        <p className="border-t bg-muted/40 px-4 py-4 text-center text-sm text-muted-foreground">
+          Already have an account?{" "}
+          <Link href="/login" className="text-primary hover:underline font-medium">
+            Sign in
+          </Link>
+        </p>
       </Card>
-    </div>
+    </AuthLayout>
   );
 }

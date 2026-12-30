@@ -1,234 +1,163 @@
 "use client";
-
-import { useEffect, useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   FolderOpen,
-  FileText,
-  Clock,
-  CheckCircle,
-  Plus,
+  FilePenLine,
+  CheckCircle2,
+  Layers,
   ArrowRight,
   Scale,
-  Sparkles,
-  TrendingUp,
+  BookOpen,
+  FilePlus2,
+  MessagesSquare,
+  ChevronRight,
 } from "lucide-react";
 import { casesApi } from "@/lib/api";
-import { STAGE_COLORS } from "@/lib/constants";
 import type { CaseStats, Case } from "@/types";
 import { useAuthStore } from "@/lib/auth-store";
-
+import { buttonVariants, Button } from "@/components/ui/button";
+import { CaseList } from "@/components/case-list";
 export default function DashboardPage() {
   const user = useAuthStore((s) => s.user);
-  const [stats, setStats] = useState<CaseStats | null>(null);
-  const [recentCases, setRecentCases] = useState<Case[]>([]);
-  const [loading, setLoading] = useState(true);
-
+  const [data, setData] = useState<{ stats: CaseStats; cases: Case[] }>();
+  const [failed, setFailed] = useState(false);
+  const [attempt, retry] = useState(0);
+  const [today] = useState(() => new Date());
   useEffect(() => {
-    const loadData = async () => {
-      try {
-        const [statsData, casesData] = await Promise.all([
-          casesApi.getStats(),
-          casesApi.list({ page: 1, page_size: 5 }),
-        ]);
-        setStats(statsData);
-        setRecentCases(casesData.cases);
-      } catch (err) {
-        console.error("Failed to load dashboard data:", err);
-      } finally {
-        setLoading(false);
-      }
+    let active = true;
+    Promise.all([casesApi.getStats(), casesApi.list({ page: 1, page_size: 5 })])
+      .then(([stats, { cases }]) => {
+        if (active) setData({ stats, cases });
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
     };
-    loadData();
-  }, []);
-
-  const statCards = [
-    {
-      label: "Total Cases",
-      value: stats?.total_cases ?? 0,
-      icon: FolderOpen,
-      color: "from-blue-500 to-cyan-500",
-    },
-    {
-      label: "Active Cases",
-      value: stats?.active_cases ?? 0,
-      icon: TrendingUp,
-      color: "from-green-500 to-emerald-500",
-    },
-    {
-      label: "Drafting",
-      value: stats?.drafting ?? 0,
-      icon: FileText,
-      color: "from-purple-500 to-pink-500",
-    },
-    {
-      label: "Filed",
-      value: stats?.filed ?? 0,
-      icon: CheckCircle,
-      color: "from-amber-500 to-orange-500",
-    },
-  ];
-
-  const [greeting, setGreeting] = useState("Good morning");
-  useEffect(() => {
-    const hour = new Date().getHours();
-    if (hour >= 12 && hour < 17) setGreeting("Good afternoon");
-    else if (hour >= 17) setGreeting("Good evening");
-  }, []);
-
+  }, [attempt]);
+  const stats = data?.stats;
+  const hour = today.getHours();
   return (
-    <div className="p-6 lg:p-8 space-y-8">
-      {/* ── Welcome Header ─────────────────────────────────── */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6 bg-[#121214] border border-white/5 p-8 rounded-2xl">
-        <div className="space-y-4 flex-1">
-          <div>
-            <h1 className="text-3xl font-extrabold tracking-tight text-white">
-              {greeting}, {user?.full_name?.split(" ")[0]}.
-            </h1>
-            <p className="text-white/50 text-sm mt-1">
-              How can I help you?
-            </p>
-          </div>
+    <div className="page">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-1">
+        <div>
+          <p className="eyebrow mb-2 text-brand">
+            {today.toLocaleDateString("en-IN", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            })}
+          </p>
+          <h1 className="font-legal text-[clamp(2rem,3vw,2.65rem)] leading-tight break-words">
+            Good {hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"},{" "}
+            {user?.full_name.split(" ")[0]}.
+          </h1>
         </div>
-
-        <Link href="/dashboard/cases/new" className="shrink-0">
-          <Button className="h-12 px-6 bg-gradient-to-r from-amber-500 to-orange-600 hover:opacity-90 text-black font-bold border-0 rounded-xl shadow-[0_0_20px_rgba(217,160,91,0.2)]">
-            <Plus className="mr-2 h-4 w-4" />
-            New Case
-          </Button>
+        <Link href="/dashboard/cases/new" className={buttonVariants()}>
+          <FilePlus2 />
+          Create case
         </Link>
       </div>
-
-      {/* ── Stats Grid ─────────────────────────────────────── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {statCards.map((stat, i) => (
-          <Card key={i} className="border-border/50 bg-card/50">
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between mb-3">
-                <div
-                  className={`h-9 w-9 rounded-xl bg-gradient-to-br ${stat.color} flex items-center justify-center`}
-                >
-                  <stat.icon className="h-4 w-4 text-white" />
-                </div>
+      {failed ? (
+        <div role="alert" className="panel flex items-center justify-between p-5 text-sm">
+          Case summary unavailable.
+          <Button
+            onClick={() => {
+              setFailed(false);
+              retry((n) => n + 1);
+            }}
+          >
+            Retry
+          </Button>
+        </div>
+      ) : (
+        <section
+          aria-label="Case overview"
+          className="panel grid grid-cols-2 overflow-hidden md:grid-cols-4"
+        >
+          {(
+            [
+              ["Total cases", stats?.total_cases, FolderOpen, "text-info bg-info/10"],
+              ["Active cases", stats?.active_cases, Layers, "text-success bg-success/10"],
+              ["Drafting", stats?.drafting, FilePenLine, "text-brand bg-brand/10"],
+              ["Filed", stats?.filed, CheckCircle2, "text-primary bg-accent"],
+            ] as const
+          ).map(([label, value, Icon, color]) => (
+            <div
+              key={label}
+              className="p-4 even:border-l max-md:nth-[n+3]:border-t md:not-first:border-l xl:p-6"
+            >
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <span className={"grid size-8 place-items-center rounded-lg " + color}>
+                  <Icon size={17} />
+                </span>
+                {label}
               </div>
-              <p className="text-3xl font-bold">{loading ? "—" : stat.value}</p>
-              <p className="text-sm text-muted-foreground mt-1">{stat.label}</p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {/* ── Quick Actions ──────────────────────────────────── */}
-      <div className="grid md:grid-cols-3 gap-4">
-        {[
-          {
-            icon: Plus,
-            title: "Create New Case",
-            description: "Start a new service matter case",
-            href: "/dashboard/cases/new",
-            color: "from-amber-500 to-orange-500",
-          },
-          {
-            icon: Sparkles,
-            title: "Generate Draft",
-            description: "AI-powered Writ Petition drafting",
-            href: "/dashboard/cases",
-            color: "from-purple-500 to-pink-500",
-          },
-          {
-            icon: Scale,
-            title: "Court Objection AI",
-            description: "Handle objections with targeted revisions",
-            href: "/dashboard/cases",
-            color: "from-blue-500 to-cyan-500",
-          },
-        ].map((action, i) => (
-          <Link key={i} href={action.href}>
-            <Card className="group border-border/50 bg-card/50 hover:bg-card/80 cursor-pointer transition-all duration-300 h-full">
-              <CardContent className="p-5">
-                <div
-                  className={`h-10 w-10 rounded-xl bg-gradient-to-br ${action.color} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}
-                >
-                  <action.icon className="h-5 w-5 text-white" />
-                </div>
-                <h3 className="font-semibold mb-1">{action.title}</h3>
-                <p className="text-sm text-muted-foreground">{action.description}</p>
-              </CardContent>
-            </Card>
-          </Link>
-        ))}
-      </div>
-
-      {/* ── Recent Cases ───────────────────────────────────── */}
-      <Card className="border-border/50 bg-card/50">
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-lg">Recent Cases</CardTitle>
-          <Link href="/dashboard/cases">
-            <Button variant="ghost" size="sm" className="text-amber-500">
-              View All
-              <ArrowRight className="ml-1 h-3 w-3" />
-            </Button>
-          </Link>
-        </CardHeader>
-        <CardContent>
-          {loading ? (
-            <div className="text-center py-8 text-muted-foreground">
-              Loading cases...
+              <p className="mt-3 text-3xl font-medium tabular-nums">{value ?? "—"}</p>
             </div>
-          ) : recentCases.length === 0 ? (
-            <div className="text-center py-12">
-              <FolderOpen className="h-12 w-12 text-muted-foreground/30 mx-auto mb-4" />
-              <p className="text-muted-foreground mb-4">No cases yet</p>
-              <Link href="/dashboard/cases/new">
-                <Button
-                  size="sm"
-                  className="bg-gradient-to-r from-amber-500 to-orange-600 text-white border-0"
-                >
-                  <Plus className="mr-2 h-3 w-3" />
-                  Create First Case
-                </Button>
-              </Link>
-            </div>
+          ))}
+        </section>
+      )}
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_310px]">
+        <section className="panel overflow-hidden">
+          <div className="flex items-center justify-between border-b p-5">
+            <h2 className="text-lg font-semibold">Recent cases</h2>
+            <Link
+              className="flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+              href="/dashboard/cases"
+            >
+              View all <ArrowRight size={15} />
+            </Link>
+          </div>
+          {failed ? (
+            <p className="p-5 text-muted-foreground">Could not load cases.</p>
           ) : (
-            <div className="space-y-3">
-              {recentCases.map((c) => (
-                <Link key={c.id} href={`/dashboard/cases/${c.id}`}>
-                  <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors cursor-pointer group">
-                    <div className="flex items-center gap-4">
-                      <div className="h-10 w-10 rounded-lg bg-amber-500/10 flex items-center justify-center shrink-0">
-                        <FileText className="h-4 w-4 text-amber-500" />
-                      </div>
-                      <div>
-                        <p className="font-medium group-hover:text-amber-500 transition-colors">
-                          {c.case_title}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {c.client_name} • {c.matter_type.replace("_", " ")}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Badge
-                        variant="secondary"
-                        className={STAGE_COLORS[c.current_stage] || ""}
-                      >
-                        {c.current_stage.replace("_", " ")}
-                      </Badge>
-                      <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                        <Clock className="h-3 w-3" />
-                        {new Date(c.updated_at).toLocaleDateString("en-IN")}
-                      </div>
-                    </div>
-                  </div>
-                </Link>
-              ))}
-            </div>
+            <CaseList cases={data?.cases ?? []} loading={!data} />
           )}
-        </CardContent>
-      </Card>
+        </section>
+        <section className="panel p-2">
+          <h2 className="px-3 py-3 text-lg font-semibold">Quick actions</h2>
+          {(
+            [
+              [
+                "Draft a document",
+                "Start with an existing case",
+                FilePenLine,
+                "/dashboard/cases?tool=generate",
+              ],
+              [
+                "Review an objection",
+                "Check a draft against objections",
+                Scale,
+                "/dashboard/cases?tool=objection",
+              ],
+              [
+                "Research a case",
+                "Ask about case documents",
+                MessagesSquare,
+                "/dashboard/cases?tool=chat",
+              ],
+              ["Legal Library", "Browse legal sources and notes", BookOpen, "/dashboard/library"],
+            ] as const
+          ).map(([label, caption, Icon, href]) => (
+            <Link
+              key={href}
+              href={href}
+              className="flex items-center gap-3 rounded-lg p-3 hover:bg-muted"
+            >
+              <Icon size={19} className="shrink-0 text-primary" />
+              <div className="flex-1">
+                <p className="text-sm font-medium">{label}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{caption}</p>
+              </div>
+              <ChevronRight size={15} className="text-muted-foreground" />
+            </Link>
+          ))}
+        </section>
+      </div>
     </div>
   );
 }

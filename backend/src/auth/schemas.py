@@ -78,3 +78,20 @@ class UserOnboardRequest(BaseModel):
     role: UserRole
     preferred_courts: Optional[str] = None
     practice_areas: Optional[str] = None
+
+# ── Password Reset ───────────────────────────────────────────
+
+class PasswordResetOTPRequest(BaseModel):
+    """Request to send a password reset OTP to an email."""
+    email: EmailStr
+
+class PasswordResetVerifyRequest(BaseModel):
+    """Request to verify the reset OTP."""
+    email: EmailStr
+    otp: str
+
+class PasswordResetUpdate(BaseModel):
+    """Request to update the password with verified OTP."""
+    email: EmailStr
+    otp: str
+    new_password: str = Field(..., min_length=8, max_length=128)

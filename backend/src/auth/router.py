@@ -7,7 +7,11 @@ API endpoints for user registration, login, and profile.
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.database import get_db
-from src.auth.schemas import RegisterRequest, LoginRequest, TokenResponse, UserResponse, GoogleLoginRequest, SendOTPRequest, VerifyOTPRequest, UserOnboardRequest
+from src.auth.schemas import (
+    RegisterRequest, LoginRequest, TokenResponse, UserResponse, 
+    GoogleLoginRequest, SendOTPRequest, VerifyOTPRequest, UserOnboardRequest,
+    PasswordResetOTPRequest, PasswordResetVerifyRequest, PasswordResetUpdate
+)
 from src.auth.dependencies import get_current_user
 from src.auth.models import User
 from src.auth import service as auth_service
@@ -55,3 +59,20 @@ async def onboard_user(
 ):
     """Complete user onboarding and update profile."""
     return await auth_service.complete_onboarding(db, current_user.id, data)
+
+# ── Password Reset Endpoints ─────────────────────────────────
+
+@router.post("/password-reset/send-otp")
+async def send_password_reset_otp(data: PasswordResetOTPRequest, db: AsyncSession = Depends(get_db)):
+    """Send OTP to email for password reset."""
+    return await auth_service.send_password_reset_otp(db, data)
+
+@router.post("/password-reset/verify-otp")
+async def verify_password_reset_otp(data: PasswordResetVerifyRequest):
+    """Verify email OTP for password reset."""
+    return await auth_service.verify_password_reset_otp(data)
+
+@router.post("/password-reset/update")
+async def update_password(data: PasswordResetUpdate, db: AsyncSession = Depends(get_db)):
+    """Update password using verified OTP."""
+    return await auth_service.update_password(db, data)

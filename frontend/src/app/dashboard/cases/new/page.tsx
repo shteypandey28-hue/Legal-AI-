@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
+
 import { Loader2, Scale, Wand2, UploadCloud } from "lucide-react";
 import { casesApi, aiApi, templatesApi } from "@/lib/api";
 import { MATTER_TYPES, CASE_STAGES } from "@/lib/constants";
@@ -41,12 +41,15 @@ export default function NewCasePage() {
     priority: "medium",
     template_id: undefined as number | undefined,
   });
-  
+
   const [templates, setTemplates] = useState<CourtTemplate[]>([]);
 
   // Load templates on mount
   useEffect(() => {
-    templatesApi.list().then(setTemplates).catch(() => {});
+    templatesApi
+      .list()
+      .then(setTemplates)
+      .catch(() => toast.error("Court templates unavailable. Enter court details manually."));
   }, []);
 
   const update = (field: string, value: string) => {
@@ -56,12 +59,12 @@ export default function NewCasePage() {
   const handleAutoFill = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    
+
     setExtracting(true);
     try {
       const data = await aiApi.extractCaseDetails(file);
-      
-      setForm(prev => ({
+
+      setForm((prev) => ({
         ...prev,
         client_name: data.client_name || prev.client_name,
         father_name: data.father_name || prev.father_name,
@@ -73,13 +76,13 @@ export default function NewCasePage() {
         court: data.court || prev.court,
         matter_type: (data.matter_type as MatterType) || prev.matter_type,
       }));
-      
-      toast.success("Case details automatically filled!");
+
+      toast.success("Review the extracted details before creating the case.");
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Failed to extract details from PDF");
     } finally {
       setExtracting(false);
-      e.target.value = ''; // reset input
+      e.target.value = ""; // reset input
     }
   };
 
@@ -93,7 +96,7 @@ export default function NewCasePage() {
     // if template_id is selected, set the court field to the template's court_name automatically
     let submitCourt = form.court;
     if (form.template_id) {
-      const selected = templates.find(t => t.id === Number(form.template_id));
+      const selected = templates.find((t) => t.id === Number(form.template_id));
       if (selected) {
         submitCourt = selected.court_name;
       }
@@ -133,33 +136,32 @@ export default function NewCasePage() {
   };
 
   return (
-    <div className="p-6 lg:p-8 max-w-4xl mx-auto">
+    <div className="page max-w-4xl mx-auto">
       <div className="mb-8">
-        <h1 className="text-2xl font-bold">Create New Case</h1>
-        <p className="text-muted-foreground mt-1">
-          Service Matter — Government Employee, Uttar Pradesh
-        </p>
+        <h1 className="page-title">Create New Case</h1>
+        <p className="text-muted-foreground mt-1">Service Matter — Government Employee, Uttar Pradesh</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Auto-Fill AI */}
-        <Card className="border-amber-500/30 bg-amber-500/5 relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-4 opacity-10">
+        <Card className="border-primary/30 bg-primary/5 relative overflow-hidden">
+          <div className="pointer-events-none absolute top-0 right-0 p-4 opacity-10">
             <Wand2 className="h-24 w-24" />
           </div>
           <CardHeader className="pb-3">
-            <CardTitle className="text-lg flex items-center gap-2 text-amber-500">
+            <CardTitle className="text-lg flex items-center gap-2 text-primary">
               <Wand2 className="h-4 w-4" />
               Auto-Fill with AI
             </CardTitle>
             <CardDescription>
-              Upload a previous court order, legal notice, or intake form (PDF/DOCX) and Gemini will automatically extract and fill the details below.
+              Upload a previous court order, legal notice, or intake form (PDF/DOCX) and Gemini will
+              automatically extract and fill the details below.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-4">
-              <Label 
-                className={`flex items-center gap-2 px-4 py-2 rounded-md bg-amber-500 text-white font-medium cursor-pointer hover:bg-amber-600 transition-colors ${extracting ? 'opacity-70 pointer-events-none' : ''}`}
+              <Label
+                className={`flex items-center gap-2 px-4 py-2 rounded-md focus-within:ring-2 bg-primary text-primary-foreground font-medium cursor-pointer hover:bg-primary/90 transition-colors ${extracting ? "opacity-70 pointer-events-none" : ""}`}
               >
                 {extracting ? (
                   <>
@@ -169,13 +171,13 @@ export default function NewCasePage() {
                 ) : (
                   <>
                     <UploadCloud className="h-4 w-4" />
-                    Upload PDF Document
+                    Choose PDF or Word file
                   </>
                 )}
-                <input 
-                  type="file" 
-                  accept=".pdf,.docx,.doc" 
-                  className="hidden" 
+                <input
+                  type="file"
+                  accept=".pdf,.docx,.doc"
+                  className="sr-only"
                   onChange={handleAutoFill}
                   disabled={extracting}
                 />
@@ -185,10 +187,10 @@ export default function NewCasePage() {
         </Card>
 
         {/* Case Info */}
-        <Card className="border-border/50">
+        <Card className="border-border">
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
-              <Scale className="h-4 w-4 text-amber-500" />
+              <Scale className="h-4 w-4 text-primary" />
               Case Information
             </CardTitle>
           </CardHeader>
@@ -198,6 +200,8 @@ export default function NewCasePage() {
                 <Label htmlFor="case_title">Case Title *</Label>
                 <Input
                   id="case_title"
+                  minLength={3}
+                  maxLength={500}
                   placeholder="e.g., Ram Prasad vs State of U.P. — Suspension Challenge"
                   value={form.case_title}
                   onChange={(e) => update("case_title", e.target.value)}
@@ -206,12 +210,12 @@ export default function NewCasePage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="matter_type">Matter Type *</Label>
-                <Select
-                  value={form.matter_type}
-                  onValueChange={(v) => update("matter_type", v || "")}
-                >
+                <Select value={form.matter_type} onValueChange={(v) => update("matter_type", v || "")}>
                   <SelectTrigger id="matter_type">
-                    <SelectValue placeholder="Select matter type" />
+                    <SelectValue>
+                      {MATTER_TYPES.find((t) => t.value === form.matter_type)?.label ||
+                        "Select matter type"}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {MATTER_TYPES.map((t) => (
@@ -229,7 +233,9 @@ export default function NewCasePage() {
                   onValueChange={(v) => update("current_stage", v || "")}
                 >
                   <SelectTrigger id="current_stage">
-                    <SelectValue />
+                    <SelectValue>
+                      {CASE_STAGES.find((t) => t.value === form.current_stage)?.label}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {CASE_STAGES.map((s) => (
@@ -253,7 +259,7 @@ export default function NewCasePage() {
                 <Label htmlFor="priority">Priority</Label>
                 <Select value={form.priority} onValueChange={(v) => update("priority", v || "")}>
                   <SelectTrigger id="priority">
-                    <SelectValue />
+                    <SelectValue className="capitalize">{form.priority}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="low">Low</SelectItem>
@@ -268,7 +274,7 @@ export default function NewCasePage() {
         </Card>
 
         {/* Client / Employee Details */}
-        <Card className="border-border/50">
+        <Card className="border-border">
           <CardHeader>
             <CardTitle className="text-lg">Client / Employee Details</CardTitle>
           </CardHeader>
@@ -278,6 +284,8 @@ export default function NewCasePage() {
                 <Label htmlFor="client_name">Client Name *</Label>
                 <Input
                   id="client_name"
+                  minLength={2}
+                  maxLength={255}
                   placeholder="Full name of the petitioner"
                   value={form.client_name}
                   onChange={(e) => update("client_name", e.target.value)}
@@ -324,7 +332,7 @@ export default function NewCasePage() {
         </Card>
 
         {/* Parties */}
-        <Card className="border-border/50">
+        <Card className="border-border">
           <CardHeader>
             <CardTitle className="text-lg">Parties</CardTitle>
           </CardHeader>
@@ -353,7 +361,7 @@ export default function NewCasePage() {
         </Card>
 
         {/* Court & Legal Team */}
-        <Card className="border-border/50">
+        <Card className="border-border">
           <CardHeader>
             <CardTitle className="text-lg">Court & Legal Team</CardTitle>
           </CardHeader>
@@ -363,23 +371,29 @@ export default function NewCasePage() {
                 <Label htmlFor="template">Court Template</Label>
                 <Select
                   value={form.template_id?.toString() || "none"}
-                  onValueChange={(val) => update("template_id", (val ?? "") === "none" ? "" : (val ?? ""))}
+                  onValueChange={(val) =>
+                    update("template_id", (val ?? "") === "none" ? "" : (val ?? ""))
+                  }
                 >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select Court Template..." />
+                  <SelectTrigger id="template">
+                    <SelectValue>
+                      {templates.find((t) => t.id === Number(form.template_id))?.name || "No template"}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">No Template (Basic)</SelectItem>
-                    {templates.map(t => (
+                    {templates.map((t) => (
                       <SelectItem key={t.id} value={t.id.toString()}>
                         {t.name} ({t.court_name})
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                <p className="text-xs text-muted-foreground mt-1">This determines the structure and style of generated drafts.</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Selecting a template fills in its court name.
+                </p>
               </div>
-              
+
               {!form.template_id && (
                 <div className="space-y-2 md:col-span-2">
                   <Label htmlFor="court">Court (Custom)</Label>
@@ -390,7 +404,7 @@ export default function NewCasePage() {
                   />
                 </div>
               )}
-              
+
               <div className="space-y-2 md:col-span-2">
                 <Label htmlFor="bench">Bench</Label>
                 <Input
@@ -430,7 +444,7 @@ export default function NewCasePage() {
         </Card>
 
         {/* Notes */}
-        <Card className="border-border/50">
+        <Card className="border-border">
           <CardHeader>
             <CardTitle className="text-lg">Notes</CardTitle>
           </CardHeader>
@@ -449,11 +463,7 @@ export default function NewCasePage() {
           <Button type="button" variant="outline" onClick={() => router.back()}>
             Cancel
           </Button>
-          <Button
-            type="submit"
-            disabled={loading}
-            className="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white border-0"
-          >
+          <Button type="submit" disabled={loading || extracting}>
             {loading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />

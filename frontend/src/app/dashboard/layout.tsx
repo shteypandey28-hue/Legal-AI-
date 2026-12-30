@@ -1,195 +1,215 @@
 "use client";
-
-import { useEffect, useState } from "react";
-import { useRouter, usePathname } from "next/navigation";
+import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter, usePathname } from "next/navigation";
+import { Scale, Loader2, LogOut, PanelLeft, Plus, ChevronRight, Menu } from "lucide-react";
 import { useAuthStore } from "@/lib/auth-store";
-import { Button } from "@/components/ui/button";
+import { navigation } from "@/lib/workspace";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { ThemeControl } from "@/components/theme-control";
+import { WorkspaceSearch } from "@/components/workspace-search";
 import ChatbotWidget from "@/components/ChatbotWidget";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import {
-  Scale,
-  LayoutDashboard,
-  FolderOpen,
-  Plus,
-  Settings,
-  LogOut,
-  ChevronLeft,
-  ChevronRight,
-  Loader2,
-  PlusCircle,
-  FileText,
-  User,
-  Library,
-  BookOpen
-} from "lucide-react";
-
-const NAV_ITEMS = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/dashboard/cases", label: "Cases", icon: FolderOpen },
-  { href: "/dashboard/cases/new", label: "New Case", icon: PlusCircle },
-  { href: "/dashboard/library", label: "Legal Library", icon: BookOpen },
-  { href: "/dashboard/settings/templates", label: "Templates", icon: FileText },
-  { href: "/dashboard/settings", label: "Settings", icon: Settings },
-];
-
-export default function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const { user, isAuthenticated, isLoading, isOnboarded, loadUser, logout } = useAuthStore();
-  const [collapsed, setCollapsed] = useState(false);
-
+import { usePreference, sidebarModes } from "@/components/reading-preference";
+import { cn } from "@/lib/utils";
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const router = useRouter(),
+    path = usePathname();
+  const { user, isLoading, isAuthenticated, isOnboarded, loadUser, logout } = useAuthStore();
+  const [compact, setCompact] = useState<boolean>();
+  useEffect(() => {
+    const reset = () => setCompact(undefined);
+    window.addEventListener("lexdraft-reading", reset);
+    return () => window.removeEventListener("lexdraft-reading", reset);
+  }, []);
+  const [drawer, setDrawer] = useState(false);
+  const inCase = /^\/dashboard\/cases\/\d+/.test(path);
+  const [sidebarMode] = usePreference("sidebar", sidebarModes);
+  const collapsed = compact ?? (sidebarMode === "Automatic" ? inCase : sidebarMode === "Compact");
   useEffect(() => {
     loadUser();
   }, [loadUser]);
-
-  // Authentication & Onboarding Protection
   useEffect(() => {
     if (!isLoading) {
-      if (!isAuthenticated) {
-        router.push("/login");
-      } else if (!isOnboarded) {
-        router.push("/onboarding");
-      }
+      if (!isAuthenticated) router.replace("/login");
+      else if (!isOnboarded) router.replace("/onboarding");
     }
-  }, [isAuthenticated, isLoading, isOnboarded, router]);
-
-  if (isLoading || !isAuthenticated || (!isOnboarded && isAuthenticated)) {
+  }, [isLoading, isAuthenticated, isOnboarded, router]);
+  if (isLoading || !isAuthenticated || !isOnboarded || !user)
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 className="h-8 w-8 animate-spin text-amber-500" />
+      <div role="status" className="grid min-h-dvh place-items-center">
+        <Loader2 className="animate-spin text-primary" />
+        <span className="sr-only">Opening your workspace</span>
       </div>
     );
-  }
-
-  if (!isAuthenticated) return null;
-
-  const handleLogout = () => {
-    logout();
-    router.push("/login");
-  };
-
-  return (
-    <div className="min-h-screen bg-background flex">
-      {/* ── Sidebar ────────────────────────────────────────── */}
-      <aside
-        className={`fixed left-0 top-0 h-full z-40 border-r border-border/50 bg-card/50 backdrop-blur-xl flex flex-col transition-all duration-300 ${
-          collapsed ? "w-16" : "w-64"
-        }`}
-      >
-        {/* Logo */}
-        <div className="h-16 flex items-center justify-between px-4 border-b border-border/50">
-          {!collapsed && (
-            <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shrink-0">
-                <Scale className="h-4 w-4 text-white" />
-              </div>
-              <span className="text-lg font-bold tracking-tight">
-                Lex<span className="text-amber-500">Draft</span>
-              </span>
-            </div>
+  const title =
+    navigation.find((n) => path === n.href)?.label ??
+    (inCase ? "Case workspace" : path.startsWith("/dashboard/library/") ? "Reference books" : "Plans");
+  function sidebar(small: boolean) {
+    const link = (n: (typeof navigation)[number]) => {
+      const active =
+        path === n.href ||
+        (path.startsWith(n.href + "/") && n === navigation[2]) ||
+        (inCase && n === navigation[1]);
+      return (
+        <Link
+          key={n.href}
+          title={n.label}
+          aria-label={n.label}
+          aria-current={active ? "page" : undefined}
+          onClick={() => setDrawer(false)}
+          href={n.href}
+          className={cn(
+            "flex items-center gap-3 rounded-lg px-3 h-10 text-sm font-medium",
+            small && "justify-center",
+            active
+              ? "bg-accent text-accent-foreground"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground",
           )}
-          {collapsed && (
-            <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center mx-auto">
-              <Scale className="h-4 w-4 text-white" />
-            </div>
+        >
+          <n.icon size={18} />
+          {!small && n.label}
+        </Link>
+      );
+    };
+    return (
+      <>
+        <Link
+          href="/dashboard"
+          onClick={() => setDrawer(false)}
+          aria-label="LexDraft dashboard"
+          className={cn(
+            "flex h-16 shrink-0 items-center gap-2.5 px-2 text-xl font-semibold tracking-tight",
+            small && "justify-center",
+          )}
+        >
+          <span className="grid size-9 shrink-0 place-items-center rounded-[11px] bg-primary text-primary-foreground">
+            <Scale size={21} />
+          </span>
+          {!small && (
+            <span>
+              Lex<span className="text-brand">Draft</span>{" "}
+              <span className="text-sm font-medium text-muted-foreground">AI</span>
+            </span>
+          )}
+        </Link>
+        <Link
+          href="/dashboard/cases/new"
+          onClick={() => setDrawer(false)}
+          title="New case"
+          aria-label="New case"
+          className={cn(buttonVariants(), "my-4", small && "px-0")}
+        >
+          <Plus />
+          {!small && "New case"}
+        </Link>
+        <nav className="flex-1 space-y-1 overflow-y-auto" aria-label="Workspace">
+          {!small && <p className="eyebrow px-3 pb-2 pt-4">Workspace</p>}
+          {navigation.slice(0, 2).map(link)}
+          {!small ? <p className="eyebrow px-3 pb-2 pt-7">Legal tools</p> : <hr className="my-3" />}
+          {navigation.slice(2, 4).map(link)}
+        </nav>
+        <div className="pb-3">{link(navigation[4])}</div>
+        <div className="flex shrink-0 items-center justify-center gap-1 border-t py-4">
+          {!small && (
+            <Link
+              href="/dashboard/settings"
+              onClick={() => setDrawer(false)}
+              className="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1 hover:bg-muted"
+            >
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-sm font-semibold text-accent-foreground">
+                {user?.full_name
+                  .split(" ")
+                  .map((w) => w[0])
+                  .join("")
+                  .slice(0, 2)
+                  .toUpperCase()}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium">{user?.full_name}</p>
+                <p className="truncate text-xs capitalize text-muted-foreground">
+                  {user?.role.replaceAll("_", " ")}
+                </p>
+              </div>
+            </Link>
           )}
           <Button
             variant="ghost"
             size="icon"
-            className="h-6 w-6 shrink-0"
-            onClick={() => setCollapsed(!collapsed)}
+            title="Sign out"
+            aria-label="Sign out"
+            onClick={() => {
+              logout();
+              router.replace("/login");
+            }}
           >
-            {collapsed ? (
-              <ChevronRight className="h-3 w-3" />
-            ) : (
-              <ChevronLeft className="h-3 w-3" />
-            )}
+            <LogOut />
           </Button>
         </div>
-
-        {/* Navigation */}
-        <ScrollArea className="flex-1 py-4">
-          <nav className="space-y-1 px-2">
-            {NAV_ITEMS.map((item) => {
-              const isActive = pathname === item.href;
-              return (
-                <Link key={item.href} href={item.href}>
-                  <div
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
-                      isActive
-                        ? "bg-amber-500/10 text-amber-500"
-                        : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                    }`}
-                  >
-                    <item.icon className="h-4 w-4 shrink-0" />
-                    {!collapsed && <span>{item.label}</span>}
-                  </div>
-                </Link>
-              );
-            })}
-          </nav>
-        </ScrollArea>
-
-        {/* User */}
-        <div className="p-4 border-t border-border/50 bg-[#0f0f11]/50 backdrop-blur-md">
-          {!collapsed ? (
-            <div className="flex items-center gap-3 p-2 -mx-2 rounded-xl hover:bg-white/5 transition-colors group">
-              <div className="relative shrink-0">
-                <div className="absolute inset-0 bg-gradient-to-tr from-amber-500 to-orange-600 rounded-full blur-[2px] opacity-70 group-hover:opacity-100 transition-opacity" />
-                <Avatar className="h-10 w-10 relative border-2 border-[#121214]">
-                  <AvatarFallback className="bg-[#1a1a1f] text-amber-500 text-sm font-bold">
-                    {user?.full_name?.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold truncate text-white/90 group-hover:text-white transition-colors">{user?.full_name}</p>
-                <p className="text-[11px] font-medium text-amber-500/80 truncate capitalize">
-                  {user?.role?.replace("_", " ") || "Lawyer"}
-                </p>
-              </div>
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                className="h-8 w-8 shrink-0 text-white/50 hover:text-red-400 hover:bg-red-400/10 transition-colors" 
-                onClick={handleLogout}
-              >
-                <LogOut className="h-4 w-4" />
-              </Button>
-            </div>
-          ) : (
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              className="w-full h-12 rounded-xl text-white/50 hover:text-red-400 hover:bg-red-400/10 transition-colors" 
-              onClick={handleLogout}
-            >
-              <LogOut className="h-5 w-5" />
-            </Button>
-          )}
-        </div>
-      </aside>
-
-      {/* ── Main Content ───────────────────────────────────── */}
-      <main
-        className={`flex-1 h-screen overflow-y-auto transition-all duration-300 ${
-          collapsed ? "ml-16" : "ml-64"
-        }`}
+      </>
+    );
+  }
+  return (
+    <div className="flex min-h-dvh">
+      <a
+        href="#workspace"
+        className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:bg-card focus:p-3"
       >
-        <div className="min-h-full">
+        Skip to content
+      </a>
+      <aside
+        className={cn(
+          "sticky top-0 hidden h-dvh shrink-0 flex-col border-r bg-sidebar px-3 transition-[width] lg:flex",
+          collapsed ? "w-[68px]" : "w-60",
+        )}
+      >
+        {sidebar(collapsed)}
+      </aside>
+      <Sheet open={drawer} onOpenChange={setDrawer}>
+        <SheetContent side="left" className="w-72 gap-0 bg-sidebar px-3">
+          <SheetTitle className="sr-only">Main navigation</SheetTitle>
+          {sidebar(false)}
+        </SheetContent>
+      </Sheet>
+      <div className="min-w-0 flex-1">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-card px-3 sm:px-5">
+          <Button
+            aria-label="Open navigation"
+            className="lg:hidden"
+            size="icon"
+            variant="ghost"
+            onClick={() => setDrawer(true)}
+          >
+            <Menu />
+          </Button>
+          <Button
+            aria-label="Toggle sidebar"
+            aria-expanded={!collapsed}
+            title="Toggle sidebar"
+            className="hidden lg:flex"
+            size="icon"
+            variant="ghost"
+            onClick={() => setCompact(!collapsed)}
+          >
+            <PanelLeft />
+          </Button>
+          <div className="mr-auto flex min-w-0 items-center gap-2 text-sm font-medium">
+            <span className="hidden items-center gap-2 text-muted-foreground xl:flex">
+              {inCase ? <Link href="/dashboard/cases">My cases</Link> : "Workspace"}{" "}
+              <ChevronRight size={14} />
+            </span>
+            <span className="truncate">{title}</span>
+          </div>
+          <WorkspaceSearch />
+          <div className="hidden sm:block">
+            <ThemeControl />
+          </div>
+          <ChatbotWidget />
+        </header>
+        <main id="workspace" className="min-w-0" key={path}>
           {children}
-        </div>
-      </main>
-
-      {/* Floating Onboarding & Navigation Assistant */}
-      <ChatbotWidget />
+        </main>
+      </div>
     </div>
   );
 }

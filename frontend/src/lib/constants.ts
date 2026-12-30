@@ -77,16 +77,16 @@ export const USER_ROLES = [
 ] as const;
 
 export const STAGE_COLORS: Record<string, string> = {
-  intake: "bg-blue-500/20 text-blue-400",
-  document_collection: "bg-yellow-500/20 text-yellow-400",
-  drafting: "bg-purple-500/20 text-purple-400",
-  review: "bg-orange-500/20 text-orange-400",
-  filed: "bg-green-500/20 text-green-400",
-  counter_filed: "bg-cyan-500/20 text-cyan-400",
-  rejoinder: "bg-teal-500/20 text-teal-400",
-  arguments: "bg-indigo-500/20 text-indigo-400",
-  reserved: "bg-pink-500/20 text-pink-400",
-  decided: "bg-emerald-500/20 text-emerald-400",
-  appeal: "bg-red-500/20 text-red-400",
-  closed: "bg-zinc-500/20 text-zinc-400",
+  intake: "bg-info/10 text-info",
+  document_collection: "bg-warning/10 text-warning",
+  drafting: "bg-accent text-accent-foreground",
+  review: "bg-warning/10 text-warning",
+  filed: "bg-success/10 text-success",
+  counter_filed: "bg-info/10 text-info",
+  rejoinder: "bg-info/10 text-info",
+  arguments: "bg-accent text-accent-foreground",
+  reserved: "bg-warning/10 text-warning",
+  decided: "bg-success/10 text-success",
+  appeal: "bg-destructive/10 text-destructive",
+  closed: "bg-muted text-muted-foreground",
 };

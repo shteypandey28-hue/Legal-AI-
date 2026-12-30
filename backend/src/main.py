@@ -70,6 +70,8 @@ from src.cases.template_router import router as template_router
 from src.documents.router import router as documents_router
 from src.ai.router import router as ai_router
 from src.export.router import router as export_router
+from src.admin.router import router as admin_router
+from src.library.router import router as library_router
 
 app.include_router(auth_router, prefix="/api")
 app.include_router(cases_router, prefix="/api")
@@ -77,7 +79,8 @@ app.include_router(template_router, prefix="/api")
 app.include_router(documents_router, prefix="/api")
 app.include_router(ai_router, prefix="/api")
 app.include_router(export_router, prefix="/api")
-
+app.include_router(admin_router, prefix="/api")
+app.include_router(library_router, prefix="/api")
 
 # ── Health Check ─────────────────────────────────────────────
 @app.get("/api/health")

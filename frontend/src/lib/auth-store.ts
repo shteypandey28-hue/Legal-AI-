@@ -27,7 +27,12 @@ interface AuthState {
   }) => Promise<void>;
   googleLogin: (credential: string) => Promise<void>;
   verifyOTP: (phone: string, otp: string) => Promise<void>;
-  onboard: (data: { full_name: string; role: string; preferred_courts?: string; practice_areas?: string }) => Promise<void>;
+  onboard: (data: {
+    full_name: string;
+    role: string;
+    preferred_courts?: string;
+    practice_areas?: string;
+  }) => Promise<void>;
   logout: () => void;
   loadUser: () => Promise<void>;
 }
@@ -120,7 +125,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         isOnboarded: !!user.is_onboarded || user.role === "admin",
         isLoading: false,
       });
-    } catch (e) {
+    } catch {
       localStorage.removeItem("lexdraft_token");
       set({ user: null, token: null, isAuthenticated: false, isOnboarded: false, isLoading: false });
     }

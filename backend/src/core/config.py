@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-2.5-pro"
     GEMINI_FLASH_MODEL: str = "gemini-2.5-flash"
+    GEMINI_MODEL: str = "gemini-3-flash-preview"
+    GEMINI_FLASH_MODEL: str = "gemini-3.5-flash-lite"
 
     # ── File Storage ─────────────────────────────────────────
     UPLOAD_DIR: str = "./uploads"
