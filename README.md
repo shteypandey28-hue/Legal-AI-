@@ -1,67 +1,189 @@
 # LexDraft AI
 
-> Enterprise-Grade Legal AI Operating System for Writ Petitions & Service Matters of Government Employees in Uttar Pradesh
+**A legal research and drafting workspace for Uttar Pradesh service matters.**
+
+Organise a case file, review source documents, consult the Constitution of India and prepare an editable draft for counsel’s review. The workspace is designed for advocates, chambers, clerks and legal researchers handling public employment disputes.
+
+[Workspace](#workspace) · [Local setup](#local-setup) · [Configuration](#configuration) · [Verification](#verification) · [Troubleshooting](#troubleshooting) · [Release checklist](#release-checklist)
+
+> [!IMPORTANT]
+> **Development preview.** Use fictional case data on a trusted local machine. Authentication and document access still need work before use with confidential matters. Razorpay runs in test mode only. Review the [release checklist](#release-checklist) before hosting the application.
+
+## Workspace
+
+| Area | What you can do |
+| --- | --- |
+| Dashboard | Open recent matters, create a case and search the workspace with **⌘ K** or **Ctrl K**. The dashboard assistant helps with navigation. |
+| Case file | Record parties, advocates, court details and notes. Review the timeline and inspect uploaded documents alongside the draft. |
+| Drafting studio | Write manually or give Gemini instructions. Compare a proposed alternative with the current draft, edit Markdown, preview, undo, redo and export DOCX or PDF. |
+| Case assistant | Ask questions about case material, review proposed rejoinder paragraphs and work through court objections. |
+| Legal Library | Search library entries, keep notes and bookmarks, open reference books and use the Constitution reader. Research assistance is separate from dashboard navigation. |
+| Court templates | Browse available court formats and review their details before drafting. |
+| Settings and billing | Manage profile and reading preferences, switch between light, dark and system themes, and compare monthly and annual prices. |
+
+### Try a first draft
+
+1. Register locally with an email and password, complete onboarding and select **New case**.
+2. Create a fictional transfer dispute. Add the parties and a short chronology. Upload a sample PDF or DOCX if available.
+3. Open **Documents** and check the extracted text against the original. Scans, tables and older Word files may need manual correction.
+4. Start typing in the editor, or choose **Representation**, add instructions and select **Generate Draft** if Gemini is configured.
+5. Choose **Edit draft** to revise the result. In the editor use **⌘/Ctrl F** to find and replace one occurrence, **⌘/Ctrl B** for bold and **⌘/Ctrl S** to save.
+6. Preview the draft and check names, dates, relief, citations and formatting before export. **History** currently shows versions saved during the open session. Keep an exported copy before leaving.
+
+**Draft formats** include writ petitions, counter-affidavits, rejoinders, representations, legal notices, affidavits, synopses and lists of dates, grounds and prayers.
+
+**Matter categories** include suspension, dismissal, promotion, seniority, salary, pension, transfer, departmental enquiry, show cause notices, charge sheets, reinstatement, selection and compassionate appointment.
+
+### Legal sources
+
+The [Constitution PDF](frontend/public/data/constitution-2026.pdf) and [searchable text](frontend/public/data/constitution.json) ship with the repository. The reader includes an [article index](frontend/src/lib/constitution-index.json). Check the PDF when exact wording or footnotes matter.
+
+Other [reference books](frontend/src/lib/books.ts) load on demand from court and government websites. If a PDF fails to load, retry or use **Open publisher PDF**. A direct connection contacts the publisher from your browser. Check the jurisdiction, edition and subsequent amendments, especially for partial volumes and comparative state rules.
+
+> [!NOTE]
+> AI output and extracted text can contain errors. Confirm every authority, quotation and factual assertion against the original source before relying on it. The district map is schematic.
+
+## Local setup
+
+For a fresh install, use **Python 3.11**, **Node.js 20.9 or newer** with npm, and Git. The commands below use a macOS or Linux shell. SQLite is the default database. No external database or paid API key is needed for manual drafting.
+
+### 1. Get the code
+
+Skip cloning if you already have a checkout. Start both terminal sessions in the repository root.
+
+```bash
+git clone https://github.com/shteypandey28-hue/Legal-AI-.git
+cd Legal-AI-
+```
+
+### 2. Start FastAPI in terminal one
+
+If you already have a working virtual environment, skip the creation and installation steps. If Python 3.11 is installed as `python3`, use that command in place of `python3.11`.
+
+```bash
+cd backend
+python3.11 -m venv venv
+source venv/bin/activate
+python -m pip install -r requirements.txt email-validator
+
+# Generate a signing secret only on the first run. Preserve any existing .env.
+if [ ! -e .env ]; then
+  (umask 077 && python -c 'import secrets; print("SECRET_KEY=" + secrets.token_urlsafe(48))' > .env)
+fi
+
+DEBUG=false python -m uvicorn src.main:app --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+Open the [health endpoint](http://127.0.0.1:8000/api/health) and look for `"status": "healthy"`. The API creates missing tables at startup. The extra `email-validator` package supports the email fields in the authentication schemas.
+
+### 3. Start Next.js in terminal two
+
+```bash
+cd frontend
+npm ci
+npm run dev -- --hostname 127.0.0.1 --port 3000
+```
+
+Open [LexDraft](http://localhost:3000/) or [sign in](http://localhost:3000/login). Keep both terminals open. Press **Ctrl C** in each terminal to stop the servers.
+
+**Returning on macOS?** Once dependencies are installed, run the [local launcher](Start%20LexDraft.command) from the repository root instead of starting both servers manually.
+
+```bash
+./Start\ LexDraft.command
+```
+
+It checks ports 3000 and 8000, waits for both services and opens the dashboard. Leave the launcher window open while working.
+
+### 4. Optional local library entries
+
+To populate an empty development library, run the following from the repository root. This writes to the configured database and skips insertion if library entries already exist. The bundled Constitution reader works independently.
+
+```bash
+cd backend
+venv/bin/python seed_library.py
+```
+
+## Configuration
+
+Keep credentials in local, ignored files. Restart the relevant service after changing configuration. Never put secrets in variables beginning with `NEXT_PUBLIC_`.
+
+### Backend · `backend/.env`
+
+The [settings class](backend/src/core/config.py) defines the accepted fields. Use the minimal setup above. Copying undeclared entries from the example file can prevent startup.
+
+| Variable | Purpose |
+| --- | --- |
+| `SECRET_KEY` | Private signing secret. Keep it stable between restarts and unique per environment. |
+| `DATABASE_URL` | Defaults to `sqlite+aiosqlite:///./lexdraft.db` relative to the backend working directory. |
+| `UPLOAD_DIR` / `MAX_FILE_SIZE_MB` | Local upload directory and per-file limit. Defaults are `./uploads` and 50 MB. |
+| `FRONTEND_URL` | Browser origin allowed by the backend. Use `http://localhost:3000` for the steps above. |
+| `GEMINI_API_KEY` | Enables requests to Gemini. Relevant case details and extracted text may be sent to the provider. |
+| `GEMINI_MODEL` / `GEMINI_FLASH_MODEL` | Optional model overrides. Choose models available to your account. |
+| `ADMIN_SECRET` | Separate admin credential. Leave empty to disable admin access. |
+| `DEBUG` | Enables development diagnostics and [interactive API docs](http://127.0.0.1:8000/api/docs) when true. The launcher sets it to false. |
+
+The optional SMS and email integrations read **process environment variables**. Supply `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` or `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` to the backend process as needed. Avoid relying on development OTP fallbacks.
+
+### Frontend · `frontend/.env.local`
+
+The frontend has a local API default. Create this file only if you need overrides or optional integrations.
+
+```dotenv
+NEXT_PUBLIC_API_URL=http://127.0.0.1:8000/api
+NEXT_PUBLIC_GOOGLE_CLIENT_ID=
+RAZORPAY_KEY_ID=
+RAZORPAY_KEY_SECRET=
+```
+
+**Razorpay sandbox.** Use a test key ID starting with `rzp_test_` and its matching secret in the two server-only Razorpay fields. Restart Next.js, sign in and open [Compare plans](http://localhost:3000/dashboard/pricing). The [billing route](frontend/src/app/api/billing/route.ts) creates orders and verifies test payments. Prices remain visible without credentials. Test checkout does not activate a subscription, renew a plan or change account access.
+
+Leave Google sign-in unconfigured until server-side identity verification has been completed.
 
 ## Architecture
 
-- **Frontend**: Next.js 15 + TypeScript + Tailwind CSS + shadcn/ui
-- **Backend**: FastAPI + Python 3.11+
-- **AI**: Google Gemini 2.5 Pro
-- **Database**: SQLite (dev) → PostgreSQL (prod)
-- **Editor**: Tiptap (Word-like document editing)
+| Layer | Implementation | Entry points |
+| --- | --- | --- |
+| Web | Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4 | [Pages](frontend/src/app) · [Components](frontend/src/components) · [Global styles](frontend/src/app/globals.css) |
+| Editor | Markdown editing and rendered preview | [Draft editor](frontend/src/components/draft-editor.tsx) |
+| API | FastAPI, Pydantic Settings, SQLAlchemy async, SQLite | [Application](backend/src/main.py) · [API client](frontend/src/lib/api.ts) |
+| Casework | Case records, uploads, text extraction and version storage | [Cases](backend/src/cases) · [Documents](backend/src/documents) |
+| Research and generation | Legal library and Gemini requests | [Library](backend/src/library) · [AI services](backend/src/ai) |
+| Export | python-docx and ReportLab | [Export services](backend/src/export) |
 
-## Quick Start
+The browser calls FastAPI under `/api` for casework. Next.js handles [publisher PDF requests](frontend/src/app/api/books/route.ts) and test billing on the web origin. Local databases, uploaded documents, generated exports and environment files should stay outside version control.
 
-### Backend
-```bash
-cd backend
-python -m venv venv
-source venv/bin/activate  # macOS/Linux
-pip install -r requirements.txt
-cp .env.example .env      # Configure your API keys
-uvicorn src.main:app --reload --port 8000
-```
+## Verification
 
-### Frontend
+From the repository root, run the frontend checks after installing dependencies.
+
 ```bash
 cd frontend
-npm install
-cp .env.example .env.local  # Configure API URL
-npm run dev
+npm run lint
+npx tsc --noEmit
+npm run build -- --webpack
 ```
 
-## Project Structure
+For a manual smoke test, check the API health endpoint, register a test user, open a sample case, save and export a draft, search the Constitution and switch themes. Check the exported PDF and DOCX separately. Test provider-backed features only with approved sample data and test credentials.
 
-```
-├── frontend/          # Next.js 15 application
-│   ├── src/
-│   │   ├── app/       # App Router pages
-│   │   ├── components/ # React components
-│   │   ├── hooks/     # Custom hooks
-│   │   ├── lib/       # Utilities
-│   │   └── types/     # TypeScript types
-│   └── ...
-│
-├── backend/           # FastAPI application
-│   ├── src/
-│   │   ├── auth/      # Authentication domain
-│   │   ├── cases/     # Case management domain
-│   │   ├── documents/ # Document management domain
-│   │   ├── ai/        # AI services domain
-│   │   ├── export/    # Export domain
-│   │   └── core/      # Infrastructure (config, db, security)
-│   └── ...
-│
-└── docs/              # Documentation
-```
+## Troubleshooting
 
-## Target Users
+| Symptom | Check |
+| --- | --- |
+| Browser cannot connect | Confirm both servers are running. Check the API health endpoint first, then open port 3000. |
+| Settings validation fails | Check the field named in the error against the settings class. Move integration-only variables to the process environment. Keep existing secrets intact. |
+| Sign-in requests fail | Check the browser origin against `FRONTEND_URL` and ensure the API URL ends in `/api`. |
+| Cases appear missing | Check the backend working directory and database URL before creating or seeding a database. Relative paths depend on where the API starts. |
+| Draft generation fails | Check Gemini credentials, model access and quota. Manual drafting remains available. |
+| A publisher PDF times out | Try the publisher link. External availability varies. The Constitution PDF is bundled locally. |
+| Checkout is unavailable | Confirm both Razorpay test values are set in the frontend server environment and restart Next.js. |
 
-- Advocates & Senior Advocates
-- Junior Advocates
-- Law Firms
-- Legal Clerks
+## Release checklist
 
-## Supported Service Matters
+Before handling real client data or exposing the application to the internet:
 
-Suspension | Dismissal | Promotion | Seniority | Salary | Pension | Transfer | Departmental Enquiry | Show Cause Notice | Charge Sheet | Reinstatement | Selection | Compassionate Appointment
+- [ ] Verify Google identity tokens on the server and disable development OTP fallbacks and code logging.
+- [ ] Enforce and test ownership on draft, document and export operations with separate test accounts.
+- [ ] Review provider data handling, access controls, log redaction, retention and deletion policies.
+- [ ] Configure private storage, HTTPS, restricted origins, secret management, database migrations and tested backups.
+- [ ] Validate publication dates, legal sources, court templates and exported formatting with a qualified reviewer.
+- [ ] Keep payments in test mode until subscription activation, reconciliation and failure handling have been implemented and tested.
