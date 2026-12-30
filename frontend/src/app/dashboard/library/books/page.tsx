@@ -8,7 +8,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 
 function PublisherReader({ book, back }: { book: (typeof books)[number]; back: () => void }) {
   const [url, setUrl] = useState(""),
-    [error, setError] = useState(false);
+    [error, setError] = useState(false),
+    [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const abort = new AbortController();
     let objectUrl = "";
@@ -28,7 +29,7 @@ function PublisherReader({ book, back }: { book: (typeof books)[number]; back: (
       abort.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [book.id]);
+  }, [book.id, attempt]);
   return (
     <div className="flex h-[calc(100dvh-4rem)] flex-col">
       <header className="flex flex-wrap items-center gap-3 border-b bg-card p-4">
@@ -51,12 +52,38 @@ function PublisherReader({ book, back }: { book: (typeof books)[number]; back: (
         </a>
       </header>
       {url ? (
-        <iframe title={book.title} src={url} className="min-h-0 w-full flex-1 border-0" />
+        <iframe
+          referrerPolicy="no-referrer"
+          title={book.title}
+          src={url}
+          className="min-h-0 w-full flex-1 border-0"
+        />
       ) : (
         <div className="m-auto max-w-lg space-y-4 p-6 text-center" role="status">
-          {error
-            ? "The publisher’s PDF could not be displayed here. Use the publisher link above to open it directly."
-            : "Opening the publisher’s PDF…"}
+          {error ? (
+            <>
+              <BookOpen className="mx-auto text-muted-foreground" size={32} />
+              <h2 className="text-lg font-semibold">PDF unavailable in the reader</h2>
+              <p className="text-sm text-muted-foreground">
+                Try again or connect directly to {book.publisher} in your browser. If the publisher blocks
+                embedding, use Open publisher PDF above.
+              </p>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button onClick={() => setUrl(book.url)}>Load from publisher</Button>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setError(false);
+                    setAttempt(attempt + 1);
+                  }}
+                >
+                  Try again
+                </Button>
+              </div>
+            </>
+          ) : (
+            <p>Opening the publisher’s PDF…</p>
+          )}
         </div>
       )}
     </div>
@@ -81,8 +108,8 @@ export default function Books() {
       <div>
         <h1 className="page-title">Reference books</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Selected sources for service matters. Check jurisdiction, current amendments and court
-          directions before relying on a text.
+          Selected sources for service matters. Check jurisdiction, current amendments and court directions
+          before relying on a text.
         </p>
       </div>
       <section className="flex flex-wrap items-center justify-between gap-6 rounded-xl border bg-accent p-6 text-accent-foreground sm:p-8">
@@ -115,9 +142,7 @@ export default function Books() {
         </div>
       </div>
       <div className="panel divide-y overflow-hidden">
-        {!filtered.length && (
-          <p className="p-6 text-sm">No matching titles. Try another title or year.</p>
-        )}
+        {!filtered.length && <p className="p-6 text-sm">No matching titles. Try another title or year.</p>}
         {filtered.map((book) => (
           <button
             key={book.id}

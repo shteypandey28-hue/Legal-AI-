@@ -23,7 +23,12 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { useReadingSize } from "./reading-preference";
 
-export type Draft = { content: string; title: string; documentType: string; ai: boolean };
+export type Draft = {
+  content: string;
+  title: string;
+  documentType: string;
+  ai: boolean;
+};
 export function useDraft() {
   const [draft, setDraft] = useState<Draft>({
     content: "",
@@ -53,7 +58,12 @@ export function useDraft() {
     last.current = 0;
     setDraft(future[future.length - 1]);
   }
-  return { draft, update, undo: past.length ? undo : undefined, redo: future.length ? redo : undefined };
+  return {
+    draft,
+    update,
+    undo: past.length ? undo : undefined,
+    redo: future.length ? redo : undefined,
+  };
 }
 type Props = {
   editor: ReturnType<typeof useDraft>;
@@ -73,7 +83,9 @@ export function DraftEditor({ editor, feedback, focus, toggleFocus, save, canSav
   const [preview, setPreview] = useState(ai);
   const [find, setFind] = useState(false),
     [query, setQuery] = useState(""),
-    [match, setMatch] = useState(0);
+    [match, setMatch] = useState(-1),
+    [replacement, setReplacement] = useState("");
+  const search = useRef<HTMLInputElement>(null);
   const ref = useRef<HTMLTextAreaElement>(null),
     scroll = useRef<HTMLDivElement>(null);
   const { size } = useReadingSize();
@@ -84,6 +96,8 @@ export function DraftEditor({ editor, feedback, focus, toggleFocus, save, canSav
         (m) => m.index,
       )
     : [];
+  const [searchedText, setSearchedText] = useState("");
+  const current = searchedText === text && match < matches.length ? match : -1;
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -132,14 +146,31 @@ export function DraftEditor({ editor, feedback, focus, toggleFocus, save, canSav
   function jump(n: number) {
     if (!matches.length) return;
     const i = (n + matches.length) % matches.length;
+    setSearchedText(text);
     setMatch(i);
     edit(matches[i], matches[i] + query.length);
+  }
+  function closeFind() {
+    setFind(false);
+    setMatch(-1);
+    setQuery("");
+    setReplacement("");
+    setSearchedText("");
+    ref.current?.focus({ preventScroll: true });
+  }
+  function replaceMatch() {
+    const start = matches[current];
+    if (start === undefined || !replacement) return;
+    update({
+      content: text.slice(0, start) + replacement + text.slice(start + query.length),
+    });
+    setMatch(-1);
+    edit(start, start + replacement.length);
   }
   function format(mark: string) {
     const el = ref.current;
     if (!el) return;
-    const start =
-      mark === "**" ? el.selectionStart : text.slice(0, el.selectionStart).lastIndexOf("\n") + 1;
+    const start = mark === "**" ? el.selectionStart : text.slice(0, el.selectionStart).lastIndexOf("\n") + 1;
     const end = el.selectionEnd;
     const selected = text.slice(start, end);
     const result =
@@ -160,12 +191,17 @@ export function DraftEditor({ editor, feedback, focus, toggleFocus, save, canSav
       className="flex h-full min-w-0 flex-col"
       onKeyDown={(e) => {
         if (e.key === "Escape" && find) {
-          setFind(false);
-          setQuery("");
+          closeFind();
           return;
         }
         if (!(e.ctrlKey || e.metaKey)) return;
         const key = e.key.toLowerCase();
+        if (key === "f") {
+          e.preventDefault();
+          setFind(true);
+          search.current?.select();
+          return;
+        }
         if (key === "s") {
           e.preventDefault();
           if (canSave) save();
@@ -217,10 +253,7 @@ export function DraftEditor({ editor, feedback, focus, toggleFocus, save, canSav
             title="Find in draft"
             aria-label="Find in draft"
             aria-expanded={find}
-            onClick={() => {
-              setFind(!find);
-              setQuery("");
-            }}
+            onClick={() => (find ? closeFind() : setFind(true))}
           >
             <Search />
           </Button>
@@ -267,28 +300,35 @@ export function DraftEditor({ editor, feedback, focus, toggleFocus, save, canSav
         </Button>
       </div>
       {find && (
-        <div className="flex items-center gap-1 border-b bg-card px-3 py-1.5">
+        <div className="flex flex-wrap items-center gap-1 border-b bg-card px-3 py-1.5">
           <Input
+            ref={search}
             autoFocus
-            className="h-8 min-w-0 flex-1"
+            className="h-8 min-w-24 flex-1"
             aria-label="Find words"
             placeholder="Find words…"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
-              setMatch(0);
+              setMatch(-1);
             }}
             onKeyDown={(e) => {
-              if (e.key === "Enter") jump(0);
+              if (e.key === "Enter") {
+                e.preventDefault();
+                jump(e.shiftKey ? (current < 0 ? -1 : current - 1) : current + 1);
+                requestAnimationFrame(() => search.current?.focus({ preventScroll: true }));
+              }
             }}
           />
-          <span className="text-xs text-muted-foreground">{matches.length} found</span>
+          <span className="text-xs text-muted-foreground" role="status">
+            {current < 0 ? matches.length + " found" : current + 1 + " of " + matches.length}
+          </span>
           <Button
             variant="ghost"
             size="icon-sm"
             disabled={!matches.length}
             aria-label="Previous match"
-            onClick={() => jump(match - 1)}
+            onClick={() => jump(current < 0 ? -1 : current - 1)}
           >
             <ArrowUp />
           </Button>
@@ -297,21 +337,32 @@ export function DraftEditor({ editor, feedback, focus, toggleFocus, save, canSav
             size="icon-sm"
             disabled={!matches.length}
             aria-label="Next match"
-            onClick={() => jump(match + 1)}
+            onClick={() => jump(current + 1)}
           >
             <ArrowDown />
           </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Close search"
-            onClick={() => {
-              setFind(false);
-              setQuery("");
-            }}
-          >
+          <Button variant="ghost" size="icon-sm" aria-label="Close search" onClick={closeFind}>
             <X />
           </Button>
+          {query && (
+            <div className="flex w-full items-center gap-2">
+              <Input
+                className="h-8 min-w-0 flex-1"
+                aria-label="Replace with"
+                placeholder="Replace with…"
+                value={replacement}
+                onChange={(e) => setReplacement(e.target.value)}
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={current < 0 || !replacement}
+                onClick={replaceMatch}
+              >
+                Replace one
+              </Button>
+            </div>
+          )}
         </div>
       )}
       {!preview && (
@@ -347,10 +398,7 @@ export function DraftEditor({ editor, feedback, focus, toggleFocus, save, canSav
           )}
           <div className="draft-paper panel min-h-[70dvh] bg-paper focus-within:border-ring">
             {preview ? (
-              <article
-                className="legal-copy draft-preview whitespace-pre-wrap"
-                style={{ fontSize: zoom }}
-              >
+              <article className="legal-copy draft-preview whitespace-pre-wrap" style={{ fontSize: zoom }}>
                 <Markdown
                   skipHtml
                   disallowedElements={["img", "a"]}
@@ -359,9 +407,7 @@ export function DraftEditor({ editor, feedback, focus, toggleFocus, save, canSav
                     p: ({ node, children }) => (
                       <p
                         title="Double-click to edit this paragraph"
-                        onDoubleClick={() =>
-                          edit(node?.position?.start.offset, node?.position?.end.offset)
-                        }
+                        onDoubleClick={() => edit(node?.position?.start.offset, node?.position?.end.offset)}
                       >
                         {children}
                       </p>
@@ -378,7 +424,10 @@ export function DraftEditor({ editor, feedback, focus, toggleFocus, save, canSav
                 className="legal-copy block min-h-[65dvh] w-full resize-none overflow-hidden bg-transparent outline-none placeholder:text-muted-foreground"
                 style={{ fontSize: zoom }}
                 value={text}
-                onChange={(e) => update({ content: e.target.value }, true)}
+                onChange={(e) => {
+                  setMatch(-1);
+                  update({ content: e.target.value }, true);
+                }}
                 placeholder="Start typing here or use Generate to create a first draft. You can edit every line."
               />
             )}

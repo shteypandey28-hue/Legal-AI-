@@ -5,7 +5,7 @@ Secret admin endpoints for platform analytics.
 Protected by the configured admin secret key.
 """
 
-import os
+import secrets
 from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
@@ -22,13 +22,12 @@ class AdminActionRequest(BaseModel):
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
 
-# Admin credential is supplied by the environment.
-ADMIN_SECRET = os.environ.get("ADMIN_SECRET", "")
-
 
 async def verify_admin(x_admin_key: str = Header(...)):
     """Verify admin access via secret header key."""
-    if not ADMIN_SECRET or x_admin_key != ADMIN_SECRET:
+    if not settings.ADMIN_SECRET or not secrets.compare_digest(
+        x_admin_key.encode(), settings.ADMIN_SECRET.encode()
+    ):
         raise HTTPException(status_code=403, detail="Forbidden")
     return True
 

@@ -185,7 +185,7 @@ async def _export_docx(request: ExportRequest) -> ExportResponse:
         doc.save(str(file_path))
         file_size = os.path.getsize(str(file_path))
 
-        logger.info(f"DOCX exported: {filename} [{file_size} bytes]")
+        logger.info(f"DOCX exported [{file_size} bytes]")
 
         return ExportResponse(
             filename=filename,
@@ -195,7 +195,7 @@ async def _export_docx(request: ExportRequest) -> ExportResponse:
         )
 
     except Exception as e:
-        logger.error(f"DOCX export error: {e}")
+        logger.error(f"DOCX export error: {type(e).__name__}")
         raise
 
 
@@ -347,7 +347,7 @@ async def _export_pdf(request: ExportRequest) -> ExportResponse:
         doc.build(elements)
         file_size = os.path.getsize(str(file_path))
 
-        logger.info(f"PDF exported: {filename} [{file_size} bytes]")
+        logger.info(f"PDF exported [{file_size} bytes]")
 
         return ExportResponse(
             filename=filename,
@@ -357,5 +357,5 @@ async def _export_pdf(request: ExportRequest) -> ExportResponse:
         )
 
     except Exception as e:
-        logger.error(f"PDF export error: {e}")
+        logger.error(f"PDF export error: {type(e).__name__}")
         raise

@@ -103,7 +103,7 @@ async def upload_document(
     await db.refresh(doc)
 
     logger.info(
-        f"Document uploaded: {file.filename} → case {case_id} "
+        "Document uploaded "
         f"[{ext}, {file_size} bytes, {page_count} pages, lang: {language}]"
     )
 

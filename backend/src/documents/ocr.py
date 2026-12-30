@@ -41,7 +41,7 @@ async def extract_text_from_file(file_path: str, file_type: str) -> Tuple[str, O
         else:
             return (f"Unsupported file type: {file_type}", None, None)
     except Exception as e:
-        logger.error(f"Text extraction failed for {file_path}: {e}")
+        logger.error(f"Text extraction failed ({type(e).__name__})")
         return (f"Error extracting text: {str(e)}", None, None)
 
 
@@ -83,7 +83,7 @@ async def _extract_from_pdf(file_path: str) -> Tuple[str, Optional[str], Optiona
 
         return (full_text, language, page_count)
     except Exception as e:
-        logger.error(f"PDF extraction error: {e}")
+        logger.error(f"PDF extraction error: {type(e).__name__}")
         return (f"Error reading PDF: {str(e)}", None, None)
 
 
@@ -109,7 +109,7 @@ async def _extract_from_docx(file_path: str) -> Tuple[str, Optional[str], Option
 
         return (full_text, language, page_count)
     except Exception as e:
-        logger.error(f"DOCX extraction error: {e}")
+        logger.error(f"DOCX extraction error: {type(e).__name__}")
         return (f"Error reading DOCX: {str(e)}", None, None)
 
 

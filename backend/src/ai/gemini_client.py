@@ -119,8 +119,7 @@ class GeminiClient:
                     data = response.json()
                     candidates = data.get("candidates", [])
                     if not candidates:
-                        prompt_feedback = data.get("promptFeedback", {})
-                        logger.warning(f"No candidates returned for {model}: {prompt_feedback}")
+                        logger.warning(f"No candidates returned for {model}")
                         continue
 
                     cand = candidates[0]
@@ -144,14 +143,13 @@ class GeminiClient:
 
                 elif response.status_code in (429, 500, 503):
                     logger.warning(
-                        f"Gemini {model} returned HTTP {response.status_code}: {response.text[:200]}. Attempting fallback..."
+                        f"Gemini {model} returned HTTP {response.status_code}. Attempting fallback..."
                     )
                     last_error = f"Model {model} returned HTTP {response.status_code}"
                     continue
                 else:
-                    error_msg = response.text[:300]
-                    logger.error(f"Gemini API error ({response.status_code}) on {model}: {error_msg}")
-                    last_error = f"HTTP {response.status_code}: {error_msg}"
+                    logger.error(f"Gemini API error ({response.status_code}) on {model}")
+                    last_error = f"HTTP {response.status_code}"
                     continue
 
             except httpx.TimeoutException:
@@ -159,8 +157,8 @@ class GeminiClient:
                 last_error = f"Model {model} timed out."
                 continue
             except Exception as e:
-                logger.error(f"Error calling Gemini model {model}: {e}")
-                last_error = str(e)
+                logger.error(f"Error calling Gemini model {model}: {type(e).__name__}")
+                last_error = "Model request failed"
                 continue
 
         logger.error(f"All Gemini models exhausted. Last error: {last_error}")
@@ -221,7 +219,7 @@ class GeminiClient:
                 if end_bracket != -1:
                     return json.loads(cleaned[start_bracket : end_bracket + 1])
         except Exception as e:
-            logger.error(f"Failed to extract JSON from Gemini response: {e}\nResponse: {cleaned[:300]}")
+            logger.error(f"Failed to extract JSON from Gemini response: {type(e).__name__}")
 
         return {"raw_response": response_text, "parse_error": "Failed to parse JSON response"}
 
